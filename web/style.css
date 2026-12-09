@@ -523,3 +523,10 @@ pre {
 }
 
 [hidden] { display: none !important; }
+
+/* Safari flex-basis 0% collapse fix */
+.app-shell { display: block; width: 100%; }
+.main-area { display: block; width: calc(100% - 256px); margin-left: 256px; max-width: none; }
+@media (max-width: 900px) {
+  .main-area { width: 100%; margin-left: 0; }
+}
