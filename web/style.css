@@ -530,3 +530,8 @@ pre {
 @media (max-width: 900px) {
   .main-area { width: 100%; margin-left: 0; }
 }
+
+/* Force visibility and cache-busted layout v5 */
+main, .main-area, .client-main { display: block !important; visibility: visible !important; opacity: 1 !important; }
+.main-area { position: relative; z-index: 1; min-height: 100vh; width: calc(100% - 256px) !important; margin-left: 256px !important; }
+.client-main { display: flex !important; width: 100% !important; }
