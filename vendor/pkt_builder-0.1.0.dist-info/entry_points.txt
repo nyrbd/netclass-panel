@@ -1,0 +1,2 @@
+[console_scripts]
+pkt-builder = pkt_builder.cli:main

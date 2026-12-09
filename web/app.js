@@ -1,0 +1,116 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const show=(id,visible)=>{$(id).hidden=!visible};
+const msg=value=>{$('status').textContent=value};
+const el=(tag,text='',css='')=>{const e=document.createElement(tag);e.textContent=text;e.className=css;return e};
+function action(text,fn,css='quiet'){const b=el('button',text,css);b.type='button';b.onclick=()=>run(fn);return b}
+async function run(fn){try{await fn()}catch(e){msg(e.message)}}
+async function api(path,body,raw=false){
+ const res=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!res.ok){const data=await res.json();const error=new Error(data.error||res.statusText);error.status=res.status;throw error}
+ return raw?res:res.json();
+}
+let logged=false,kind='',selectedPC=0,viewPC=0,imageURL='',lastState=null;
+const localTime=ts=>new Date(ts*1000).toLocaleTimeString('kk-KZ',{hour:'2-digit',minute:'2-digit'});
+const stamp=ts=>new Date(ts*1000).toLocaleString('kk-KZ');
+const remaining=s=>Math.floor(s/60)+' мин '+String(s%60).padStart(2,'0')+' с';
+function loginView(yes){logged=yes;show('login',!yes);show('dashboard',yes);if(!yes)document.querySelectorAll('dialog[open]').forEach(d=>d.close())}
+function render(s){
+ const t=s.now,issues=[];
+ $('requestCount').textContent=s.requests.length+' сұрау';
+ const items=s.requests.map(r=>{
+  const item=el('article','','requestItem'), info=el('div'), buttons=el('div','','row');
+  info.append(el('strong',r.name+' · '+r.minutes+' минут'),el('p',localTime(r.created)+(r.note?' · '+r.note:'')));
+  for(const [decision,title,css] of [['approved','Мақұлдау',''],['denied','Қабылдамау','quiet']]){
+   buttons.append(action(title,async()=>{await api('decide',{id:r.id,decision});await refresh()},css))
+  }
+  item.append(info,buttons);return item;
+ });
+ $('requests').replaceChildren(...(items.length?items:[el('p','Жаңа сұрау жоқ.')]));
+
+ $('pcs').replaceChildren();$('aps').replaceChildren();$('metrics').replaceChildren();
+ for(const pc of s.pcs){
+  const latest=Math.max(pc.agent_at,pc.browser_at),online=latest>t-25,active=pc.until_ts>t;
+  const tile=el('article','','tile'),head=el('div','','heading');
+  head.append(el('h3',pc.name),el('span',online?'Желіде':latest?'Байланыс үзілді':'Тіркелуді күтуде','pill'+(online?'':' neutral')));tile.append(head);
+  tile.append(el('p',pc.agent_ip||pc.ip||'IP күтілуде','mono'),
+   el('b',active?remaining(pc.until_ts-t):'Белсенді сеанс жоқ','time'));
+  if(active)tile.append(el('p',pc.minutes+' минут берілген · '+localTime(pc.until_ts)+' дейін'));
+  if(latest&&!online)issues.push(pc.name+' · '+stamp(latest)+' соңғы хабар. ПК қуатын және желіні тексер.');
+  if(pc.agent_at&&pc.agent_at<t-25&&pc.browser_at>t-25)issues.push(pc.name+' · Браузер желіде, Windows агентінен хабар жоқ.');
+  if(pc.agent_at>t-25&&pc.disk>=90)issues.push(pc.name+' · Жүйелік диск '+pc.disk+'% толған.');
+  if(pc.agent_at>t-25&&pc.ram>=90)issues.push(pc.name+' · Жедел жадтың '+pc.ram+'% қолданылуда.');
+  if(pc.agent_at)$('metrics').append(el('div',pc.name+' · RAM '+(pc.ram??'—')+'% · Диск '+(pc.disk??'—')+'% · '+stamp(pc.agent_at),'line'));
+  const row=el('div','','row');
+  row.append(action('Уақыт беру',()=>{selectedPC=pc.id;$('sessionName').textContent=pc.name;$('session').showModal()},''));
+  if(active)row.append(action('Тоқтату',async()=>{await api('session',{id:pc.id,minutes:0});await refresh()},'quiet danger'));
+  if(pc.sharing)row.append(action('Экранды көру',async()=>{viewPC=pc.id;$('viewName').textContent=pc.name;$('viewer').showModal();await updateImage()}));
+  tile.append(row);$('pcs').append(tile);
+ }
+ if(!s.pcs.length)$('pcs').append(el('p','Алғашқы ПК-ны қосып, кодын клиентке енгіз.'));
+ let wf=0;
+ for(const ap of s.aps){
+  const fresh=ap.seen>t-45;const card=el('article','','tile');
+  card.append(el('h3',ap.name),el('p',fresh?'Соңғы есеп · '+stamp(ap.seen):ap.seen?'Соңғы белгілі күй · '+stamp(ap.seen):'OpenWrt есебін күтуде'));
+  if(fresh)wf+=ap.stations.length;
+  if(ap.seen&&!fresh)issues.push(ap.name+' · 45 секундтан бері есеп жоқ. Нүктені және жинаушыны тексер.');
+  if(fresh&&!ap.stations.length)card.append(el('p','Қосылған Wi-Fi клиенті жоқ.'));
+  for(const station of ap.stations){
+   const match=station.ip?s.pcs.find(pc=>(pc.ip===station.ip&&pc.browser_at>t-25)||(pc.agent_ip===station.ip&&pc.agent_at>t-25)):null;
+   card.append(el('div',[station.mac,station.ip||'IP белгісіз',match?.name,station.rssi===null?'':station.rssi+' dBm'].filter(Boolean).join(' · '),'line mono'));
+   if(fresh&&station.rssi!==null&&station.rssi< -75)issues.push(ap.name+' · '+station.mac+' сигналы әлсіз ('+station.rssi+' dBm).');
+  }
+  $('aps').append(card);
+ }
+ if(!s.aps.length)$('aps').append(el('p','Нүкте қосқан соң OpenWrt жинаушысына тіркеу кодын бер.'));
+ if(!$('metrics').children.length)$('metrics').append(el('p','Агент орнатылған ПК мәлімет жібергенде RAM және диск көрсеткіші шығады.'));
+ $('issues').replaceChildren(...(issues.length?issues.map(x=>el('div',x,'warning')):[el('p',!s.pcs.length&&!s.aps.length?'Диагностикаға құрылғы қос.':'Алынған деректерде белсенді ескерту жоқ.')]));
+ $('mPC').textContent=s.pcs.length;$('mTime').textContent=s.pcs.filter(p=>p.until_ts>t).length;$('mWifi').textContent=wf;$('mIssue').textContent=issues.length;
+ $('history').replaceChildren(...(s.events.length?s.events.map(e=>el('div',stamp(e.at)+' · '+e.msg,'line')):[el('p','Журнал әзірге бос.')]));
+}
+async function refresh(){
+ try{const s=await api('state');loginView(true);lastState=s;render(s)}
+ catch(e){if(e.status===401||e.status===403){loginView(false);if(e.status===403)msg(e.message)}else msg('Серверге байланыс үзілді · '+e.message)}
+}
+async function updateImage(){
+ const id=viewPC;if(!id)return;
+ try{
+  const res=await fetch('/api/frame/'+id);if(!res.ok)throw Error();
+  const blob=await res.blob();if(id!==viewPC)return;
+  const image=el('img');image.alt='Клиент көрсетіп отырған экран';
+  const old=imageURL;imageURL=URL.createObjectURL(blob);image.src=imageURL;
+  $('imageBox').replaceChildren(image);if(old)URL.revokeObjectURL(old);$('viewStatus').textContent='';
+ }catch{if(id===viewPC){$('imageBox').replaceChildren();$('viewStatus').textContent='Көрсетілім аяқталды немесе байланыс үзілді.'}}
+}
+$('viewer').onclose=()=>{viewPC=0;$('imageBox').replaceChildren();if(imageURL)URL.revokeObjectURL(imageURL);imageURL=''};
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('nav').onclick=e=>{const tab=e.target.dataset.tab;if(!tab)return;document.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===tab;b.setAttribute('aria-pressed',String(on));show(b.dataset.tab,on)})};
+$('auth').onsubmit=e=>{e.preventDefault();run(async()=>{await api('login',{password:$('pw').value});$('pw').value='';msg('');await refresh()})};
+$('logout').onclick=()=>run(async()=>{await api('logout',{});loginView(false)});
+for(const [id,key,title] of [['addPC','pcs','Жаңа компьютер'],['addAP','aps','Жаңа Wi-Fi нүктесі']]){
+ $(id).onclick=()=>{kind=key;$('newtitle').textContent=title;$('newName').value='';$('new').showModal()};
+}
+$('newform').onsubmit=e=>{e.preventDefault();run(async()=>{const result=await api(kind,{name:$('newName').value});$('new').close();
+ $('token').textContent=result.token;$('instructions').textContent=kind==='pcs'?'Клиент ПК-да /client бетін ашып, осы кодты енгіз. Windows агентіне де осы код керек.':'Осы кодты OpenWrt жинаушысының token файлына сақта.';
+ $('secret').showModal();await refresh()})};
+$('secret').onclose=()=>{$('token').textContent=''};
+$('copyToken').onclick=()=>run(()=>navigator.clipboard.writeText($('token').textContent));
+$('timeform').onsubmit=e=>{e.preventDefault();run(async()=>{await api('session',{id:selectedPC,minutes:Number($('minutes').value)});$('session').close();await refresh()})};
+function addGroup(v=10,n=2,net='192.168.10.0/24'){
+ const box=el('div','','formrow');
+ for(const [title,val,cls,type] of [['VLAN',v,'vlan','number'],['ПК саны',n,'count','number'],['Ішкі желі',net,'network','text']]){
+  const l=el('label',title),i=el('input');i.value=val;i.type=type;i.className=cls;i.required=true;l.append(i);box.append(l)
+ }
+ box.append(action('Алу',()=>box.remove()));$('groups').append(box);
+}
+$('addGroup').onclick=()=>{const id=10*($('groups').children.length+1);addGroup(id,2,'192.168.'+id+'.0/24')};
+async function build(plan){
+ msg('PKT жасалып жатыр…');
+ const res=await api('pkt',plan,true),url=URL.createObjectURL(await res.blob()),a=document.createElement('a');
+ a.href=url;a.download=plan.title+'.pkt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);msg('Файл жасалды және құрылымы тексерілді.');await refresh();
+}
+$('build').onsubmit=e=>{e.preventDefault();run(()=>build({title:$('labName').value,dhcp:$('dhcp').value==='yes',groups:Array.from($('groups').children,g=>({vlan:+g.querySelector('.vlan').value,pcs:+g.querySelector('.count').value,network:g.querySelector('.network').value}))}))};
+$('copy').onclick=()=>run(()=>navigator.clipboard.writeText($('prompt').textContent));
+$('import').onclick=()=>run(()=>build(JSON.parse($('jsonPlan').value.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/g,''))));
+addGroup();addGroup(20,2,'192.168.20.0/24');refresh();
+setInterval(()=>{if(logged)refresh()},4000);setInterval(updateImage,2200);
