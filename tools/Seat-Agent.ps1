@@ -29,12 +29,41 @@ function Set-SeatState([bool]$allow){
  if($allow){if(-not $account.Enabled){Enable-LocalUser -SID $sid}}
  else{if($account.Enabled){Disable-LocalUser -SID $sid};[ClassroomSessions]::DisconnectLocal($account.Name)}
 }
+# Report the preferred IPv4 interface on the default route. An access port's
+# untagged VLAN cannot be discovered from its IPv4 address.
+function Get-SeatNetwork {
+ $routes = Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop |
+   Sort-Object { [int]$_.RouteMetric + [int]$_.InterfaceMetric }
+ foreach ($route in $routes) {
+   $address = Get-NetIPAddress -AddressFamily IPv4 -InterfaceIndex $route.InterfaceIndex -ErrorAction SilentlyContinue |
+     Where-Object { $_.AddressState -eq 'Preferred' -and -not $_.SkipAsSource } |
+     Select-Object -First 1
+   if (-not $address) { continue }
+   $isDhcp = $null
+   if ($address.PrefixOrigin -eq 'Dhcp') { $isDhcp = $true }
+   if ($address.PrefixOrigin -eq 'Manual') { $isDhcp = $false }
+   $vlan = $null
+   $property = Get-NetAdapterAdvancedProperty -Name $address.InterfaceAlias -RegistryKeyword 'VlanID' -ErrorAction SilentlyContinue
+   if ($property) {
+     $tag = 0
+     if ([int]::TryParse([string]($property.RegistryValue | Select-Object -First 1), [ref]$tag) -and $tag -ge 1 -and $tag -le 4094) { $vlan = $tag }
+   }
+   return @{ip=$address.IPAddress; gateway=$route.NextHop; dhcp=$isDhcp; vlan=$vlan}
+ }
+}
+$nextNetworkRead = 0
+$network = $null
 while($true){
  Set-SeatState ($clock.Elapsed.TotalSeconds -lt $end)
  try{
   $os=Get-CimInstance Win32_OperatingSystem
   $vol=Get-CimInstance Win32_LogicalDisk -Filter ("DeviceID='"+$env:SystemDrive+"'")
   $data=@{disk=[math]::Round(100*(1-$vol.FreeSpace/$vol.Size),1);ram=[math]::Round(100*(1-$os.FreePhysicalMemory/$os.TotalVisibleMemorySize),1)}
+  if ($clock.Elapsed.TotalSeconds -ge $nextNetworkRead) {
+    try { $network = Get-SeatNetwork } catch { $network = $null }
+    $nextNetworkRead = $clock.Elapsed.TotalSeconds + 12
+  }
+  if ($network) { $data.network = $network }
   $start=$clock.Elapsed.TotalSeconds
   $r=Invoke-RestMethod -Method Post -Uri ($cfg.server+'/api/agent') -Headers @{Authorization=('Bearer '+$cfg.token)} -ContentType application/json -Body ($data|ConvertTo-Json) -TimeoutSec 4
   $end=$start+[math]::Max(0,[long]$r.until_ts-[long]$r.now)

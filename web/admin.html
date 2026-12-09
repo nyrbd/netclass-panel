@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>NetClass · Басқару орталығы</title>
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=control-2">
 </head>
 <body>
   <div class="ig-top-bar"></div>
@@ -52,7 +52,7 @@
         </button>
         <button data-tab="pkt">
           <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-          PKT Серверлер
+          PKT агенті
         </button>
         <button data-tab="events">
           <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -69,12 +69,12 @@
     <main class="main-area">
       <div class="topbar">
         <div>
-          <div class="eyebrow">NETCLASS / ASPC INFRASTRUCTURE</div>
-          <h1>Сыныпты басқару</h1>
+          <h1>Басқару орталығы</h1>
         </div>
-        <div class="live-badge"><span class="live-dot"></span> NetClass · NOC</div>
+        <span id="connection" class="connection" role="status">Байланыс тексерілуде</span>
       </div>
 
+      <p id="syncError" role="status"></p>
       <div class="meters">
         <div><small>Тіркелген ПК</small><b id="mPC">0</b></div>
         <div><small>Белсенді сеанс</small><b id="mTime">0</b></div>
@@ -124,6 +124,7 @@
       <section id="health" class="panel" hidden>
         <h2>Желі мен құрылғы күйі</h2>
         <div id="issues"></div>
+        <div data-lab-evidence></div>
         <h3>Агенттердің соңғы телеметриясы</h3>
         <div id="metrics"></div>
       </section>
@@ -132,14 +133,15 @@
       <section id="pkt" class="panel" hidden>
         <div class="heading">
           <div>
-            <h2>Packet Tracer 9.0.1 Серверлік Инфрақұрылым</h2>
-            <p>Сисадминдерге қорғауға арналған дайын желілік топологиялар мен серверлер генераторы</p>
+            <h2>Packet Tracer зертханасы</h2>
+
           </div>
         </div>
 
+        <div data-lab-evidence></div>
         <div class="campus-hero">
           <h3>DHCP Cisco · Толық кампус + NAT/PAT + Public Web</h3>
-          <p>16 құрылғы, 18 байланыс: A1/A2, D1/D2/D3, Core коммутаторы, DHCP/NAT маршрутизаторы, ISP және сыртқы HTTP сервер (203.0.113.10).</p>
+
           <label><input type="checkbox" id="campusNat" checked> NAT/PAT (198.51.100.1), ISP және сыртқы HTTP сервер қосу</label>
           <label><input type="checkbox" id="campusPC" checked> VLAN 20 үшін A2 коммутаторына сынақ ПК (VLAN20-PC) қосу</label>
           <div class="row">
@@ -147,7 +149,7 @@
           </div>
         </div>
 
-                <h3>Кастом VLAN / Серверлік Зертхана Құрастырушы</h3>
+        <h3>VLAN зертханасын құрастыру</h3>
         <p>Әр VLAN желісі мен хост санын таңда — агент 2960 коммутаторын, 2911 маршрутизаторын және 802.1Q trunk-ты автоматты баптайды.</p>
         <form id="build">
           <div class="formrow">
@@ -217,6 +219,34 @@
     <button class="quiet close">Жабу</button>
   </dialog>
 
-  <script src="/app.js"></script>
+  <template id="labEvidence">
+    <article class="evidence">
+      <header class="evidence-head">
+        <div><p class="eyebrow">Packet Tracer · 9.0.1</p><h3>Кампус архитектурасы</h3></div>
+        <div class="evidence-count"><strong>16</strong> құрылғы <span>·</span> <strong>18</strong> байланыс</div>
+      </header>
+      <p class="scope">NAT және VLAN 20 сынақ ПК-сі қосылған толық кампус.</p>
+      <ol class="route" aria-label="Клиенттің HTTP сұрауының бағыты">
+        <li>Клиент<small>VLAN20-PC</small></li><li>VLAN<small>20 · A2</small></li>
+        <li>Маршрутизатор</li><li>NAT/PAT<small>198.51.100.1</small></li>
+        <li>ISP</li><li>HTTP сервер<small>203.0.113.10</small></li>
+      </ol>
+      <div class="evidence-grid">
+        <div><h4>Маршрутизатордың CLI командалары</h4>
+          <pre><code>show ip interface brief
+show ip dhcp binding
+show ip nat translations</code></pre>
+          <p>Кампуста NAT кестесін көру үшін алдымен клиент браузерінен <code>http://203.0.113.10</code> бетін ашыңыз.</p>
+        </div>
+        <div><h4>VLAN генераторының бастапқы параметрлері</h4>
+          <p><code>College_Server_Lab</code><br>DHCP .100-ден басталады.</p>
+          <pre><code>ping 192.168.10.1</code></pre>
+          <p>Бұл — VLAN 10 үлгісінің шлюзі. Толық кампуста VLAN 20 клиентінен <code>ping 172.16.20.254</code> орындаңыз.</p>
+        </div>
+      </div>
+    </article>
+  </template>
+  <script src="/api.js?v=control-2"></script>
+  <script src="/app.js?v=control-2"></script>
 </body>
 </html>

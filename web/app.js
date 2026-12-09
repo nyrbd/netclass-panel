@@ -5,12 +5,9 @@ const msg=value=>{($('dashboard').hidden ? $('loginError') : $('status')).textCo
 const el=(tag,text='',css='')=>{const e=document.createElement(tag);e.textContent=text;e.className=css;return e};
 function action(text,fn,css='quiet'){const b=el('button',text,css);b.type='button';b.onclick=()=>run(fn);return b}
 async function run(fn){try{await fn()}catch(e){msg(e.message)}}
-async function api(path,body,raw=false){
- const res=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!res.ok){const data=await res.json();const error=new Error(data.error||res.statusText);error.status=res.status;throw error}
- return raw?res:res.json();
-}
-let logged=false,kind='',selectedPC=0,viewPC=0,imageURL='',lastState=null;
+const api = netclassRequest;
+let logged=false, kind='', selectedPC=0, viewPC=0, imageURL='';
+let stateRequest=0, polling=false, retryState=true;
 const localTime=ts=>new Date(ts*1000).toLocaleTimeString('kk-KZ',{hour:'2-digit',minute:'2-digit'});
 const stamp=ts=>new Date(ts*1000).toLocaleString('kk-KZ');
 const remaining=s=>Math.floor(s/60)+' мин '+String(s%60).padStart(2,'0')+' с';
@@ -84,8 +81,38 @@ function render(s){
  $('history').replaceChildren(...(s.events.length?s.events.map(e=>el('div',stamp(e.at)+' · '+e.msg,'line')):[el('p','Журнал әзірге бос.')]));
 }
 async function refresh(){
- try{const s=await api('state');loginView(true);lastState=s;render(s)}
- catch(e){if(e.status===401||e.status===403){loginView(false);if(e.status===403)msg(e.message)}else msg('Серверге байланыс үзілді · '+e.message)}
+ const request = ++stateRequest;
+ polling = true;
+ try {
+  const state = await api('state');
+  if (request !== stateRequest) return;
+  if (!Number.isFinite(state.now) || !['pcs','aps','events','requests'].every(k =>
+      Array.isArray(state[k]) && state[k].every(v => v && typeof v === 'object')) ||
+      !state.aps.every(ap => Array.isArray(ap.stations) && ap.stations.every(v => v && typeof v === 'object'))) {
+   throw new Error('Басқару деректері толық келмеді.');
+  }
+  render(state);
+  loginView(true);
+  retryState = true;
+  $('loginError').textContent = '';
+  $('connection').textContent = 'Сервермен байланыс бар';
+  $('connection').dataset.state = 'ok';
+  $('syncError').textContent = '';
+ } catch (e) {
+  if (request !== stateRequest) return;
+  if (e.status===401 || e.status===403) {
+   retryState = false;
+   loginView(false);
+   if (e.status===403) msg(e.message);
+  } else {
+   $('connection').textContent = 'Деректер жаңартылмады';
+   $('connection').dataset.state = 'offline';
+   if (logged) $('syncError').textContent = e.message;
+   else msg(e.message);
+  }
+ } finally {
+  if (request === stateRequest) polling = false;
+ }
 }
 async function updateImage(){
  const id=viewPC;if(!id)return;
@@ -100,8 +127,8 @@ async function updateImage(){
 $('viewer').onclose=()=>{viewPC=0;$('imageBox').replaceChildren();if(imageURL)URL.revokeObjectURL(imageURL);imageURL=''};
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('nav').onclick=e=>{const tab=e.target.closest('[data-tab]')?.dataset.tab;if(!tab)return;document.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===tab;b.setAttribute('aria-pressed',String(on));show(b.dataset.tab,on)})};
-$('auth').onsubmit=e=>{e.preventDefault();run(async()=>{await api('login',{password:$('pw').value});$('pw').value='';msg('');await refresh()})};
-$('logout').onclick=()=>run(async()=>{await api('logout',{});loginView(false)});
+$('auth').onsubmit=e=>{e.preventDefault();run(async()=>{await api('login',{password:$('pw').value});retryState=true;$('pw').value='';msg('');await refresh()})};
+$('logout').onclick=()=>run(async()=>{await api('logout',{});stateRequest++;polling=false;retryState=false;loginView(false);msg('')});
 for(const [id,key,title] of [['addPC','pcs','Жаңа компьютер'],['addAP','aps','Жаңа Wi-Fi нүктесі']]){
  $(id).onclick=()=>{kind=key;$('newtitle').textContent=title;$('newName').value='';$('new').showModal()};
 }
@@ -121,12 +148,16 @@ function addGroup(v=10,n=2,net='192.168.10.0/24'){
 $('addGroup').onclick=()=>{const id=10*($('groups').children.length+1);addGroup(id,2,'192.168.'+id+'.0/24')};
 async function build(plan){
  msg('PKT жасалып жатыр…');
- const res=await api('pkt',plan,true),url=URL.createObjectURL(await res.blob()),a=document.createElement('a');
+ const file=await api('pkt',plan,{binary:true,timeout:120000}),url=URL.createObjectURL(file),a=document.createElement('a');
  a.href=url;a.download=plan.title+'.pkt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);msg('Файл жасалды және құрылымы тексерілді.');await refresh();
 }
 $('build').onsubmit=e=>{e.preventDefault();run(()=>build({title:$('labName').value,dhcp:$('dhcp').value==='yes',groups:Array.from($('groups').children,g=>({vlan:+g.querySelector('.vlan').value,pcs:+g.querySelector('.count').value,network:g.querySelector('.network').value}))}))};
-addGroup();addGroup(20,2,'192.168.20.0/24');refresh();
-setInterval(()=>{if(logged)refresh()},4000);setInterval(updateImage,2200);
+addGroup();addGroup(20,2,'192.168.20.0/24');
+for (const holder of document.querySelectorAll('[data-lab-evidence]')) {
+ holder.append($('labEvidence').content.cloneNode(true));
+}
+refresh();
+setInterval(()=>{if(retryState && !polling)refresh()},4000);setInterval(updateImage,2200);
 
 function campusPlan(){
  return {title:'College_DHCP_NAT',profile:'campus_dhcp',nat:$('campusNat').checked,vlan20_pc:$('campusPC').checked};

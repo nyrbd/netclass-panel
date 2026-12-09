@@ -11,6 +11,7 @@ from pkt_agent import generate
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("NETCLASS_DATA", ROOT / "data")).resolve()
 DB = DATA / "class.db"
+ON_RENDER = "RENDER" in os.environ
 frames, failures = {}, {}
 lock = threading.RLock()
 build_lock = threading.Lock()
@@ -31,6 +32,10 @@ def init():
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS logins(token TEXT PRIMARY KEY,expires INTEGER);
         CREATE TABLE IF NOT EXISTS pcs(id INTEGER PRIMARY KEY,name TEXT UNIQUE,token TEXT UNIQUE,until_ts INTEGER DEFAULT 0,minutes INTEGER DEFAULT 0,browser_at INTEGER DEFAULT 0,agent_at INTEGER DEFAULT 0,ip TEXT DEFAULT '',agent_ip TEXT DEFAULT '',disk REAL,ram REAL);
+        CREATE TABLE IF NOT EXISTS pc_network(
+            pc INTEGER PRIMARY KEY REFERENCES pcs(id), seen INTEGER NOT NULL,
+            ip TEXT NOT NULL, gateway TEXT, vlan INTEGER, dhcp INTEGER
+        );
         CREATE TABLE IF NOT EXISTS browser_sessions(token TEXT PRIMARY KEY,pc INTEGER REFERENCES pcs,expires INTEGER);
         CREATE TABLE IF NOT EXISTS tickets(token TEXT PRIMARY KEY,pc INTEGER REFERENCES pcs,expires INTEGER);
         CREATE TABLE IF NOT EXISTS aps(id INTEGER PRIMARY KEY,name TEXT UNIQUE,token TEXT UNIQUE,seen INTEGER DEFAULT 0);
@@ -48,7 +53,7 @@ def init():
             path=DATA/'admin-password.txt'
             path.write_text(password+'\n')
             path.chmod(0o600)
-            print(f'Жаңа әкімші құпиясөзі: {password}', flush=True)
+            print(f'Әкімші құпиясөзі сақталды: {path}', flush=True)
 
 def event(db, text):
     db.execute('insert into events(at,msg) values(?,?)',(now(),text))
@@ -95,10 +100,39 @@ def metric(value):
     check(type(value) in (float,int) and 0<=value<=100,400,'Метрика 0–100 болуы керек')
     return round(value,1)
 
+def save_network(db, pc_id, data):
+    """Store one authenticated seat agent's interface snapshot."""
+    check(isinstance(data, dict), 400, 'Желі есебі объект болуы керек')
+    address = str(ipaddress.IPv4Address(data.get('ip', '')))
+    gateway = data.get('gateway') or None
+    if gateway:
+        gateway = str(ipaddress.IPv4Address(gateway))
+    vlan = data.get('vlan')
+    dhcp = data.get('dhcp')
+    check(vlan is None or (type(vlan) is int and 1 <= vlan <= 4094), 400, 'VLAN жарамсыз')
+    check(dhcp is None or type(dhcp) is bool, 400, 'DHCP күйі жарамсыз')
+    db.execute('insert or replace into pc_network values(?,?,?,?,?,?)',
+               (pc_id, now(), address, gateway, vlan, dhcp))
+
+
+def seat_network(db, pc_id, peer_ip):
+    row = db.execute('select ip,gateway,vlan,dhcp from pc_network where pc=? and seen>?',
+                     (pc_id, now() - 25)).fetchone()
+    if row:
+        data = dict(row)
+        if data['dhcp'] is not None:
+            data['dhcp'] = bool(data['dhcp'])
+        return dict(source='agent', **data)
+    return dict(source='browser', ip=peer_ip, gateway=None, vlan=None, dhcp=None)
+
+
 class API(BaseHTTPRequestHandler):
     server_version='NetClass'
     def log_message(self,*args): pass
     def send_data(self,status,data=b'',kind='application/json; charset=utf-8',headers=None):
+        # Publish a successful mutation before a browser can send its next request.
+        if status < 300 and getattr(self, 'db', None) and self.db.in_transaction:
+            self.db.commit()
         self.send_response(status)
         for k,v in {'Content-Type':kind,'Content-Length':str(len(data)),'Cache-Control':'no-store',
                     'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',**(headers or {})}.items():
@@ -112,11 +146,11 @@ class API(BaseHTTPRequestHandler):
         c.load(self.headers.get('Cookie',''))
         return c[name].value if name in c else ''
     def issue(self,name,value,age):
-        return {'Set-Cookie':f'{name}={value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age={age}'}
+        return {'Set-Cookie':f'{name}={value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age={age}'}
     def bearer(self):
         return self.headers.get('Authorization','').removeprefix('Bearer ')
     def wifi(self,db):
-        if self.ip=='127.0.0.1': return
+        if ON_RENDER or self.ip=='127.0.0.1': return
         check(db.execute('select 1 from stations join aps on aps.id=stations.ap where ip=? and seen>?',(self.ip,now()-45)).fetchone(),403,'Әкімшіге осы Wi-Fi желісінен кір. Нүкте есебінің мерзімі 45 секунд.')
     def admin(self,db):
         self.wifi(db)
@@ -140,11 +174,10 @@ class API(BaseHTTPRequestHandler):
     def handle_api(self,post):
         try:
             self.ip=self.client_address[0]
-            is_cloud = bool(os.environ.get('PORT'))
-            if not is_cloud:
+            if not ON_RENDER:
                 check(private(self.ip),403,'Тек жергілікті желі')
             host=self.headers.get('Host','')
-            if not is_cloud:
+            if not ON_RENDER:
                 check(host in self.server.hosts,403,'Жергілікті сервер адресін қолдан')
             self.path_only=urlsplit(self.path).path
             body={}
@@ -157,6 +190,7 @@ class API(BaseHTTPRequestHandler):
                 body=json.loads(self.rfile.read(size))
                 check(isinstance(body,dict),400,'JSON объект қажет')
             with closing(connection()) as db, db:
+                self.db = db
                 self.dispatch(db,body,post)
         except Error as e: self.send_data(e.code,json.dumps({'error':e.msg},ensure_ascii=False).encode())
         except (ValueError,KeyError,TypeError,sqlite3.IntegrityError) as e:
@@ -169,6 +203,8 @@ class API(BaseHTTPRequestHandler):
         p=self.path_only
         if not post and p in ('/men', '/men/'):
             p='/client'
+        if not post and p in ('/admin', '/admin/'):
+            p='/'
         if not post:
             has_ticket = p.startswith('/lesson/')
             if has_ticket:
@@ -176,10 +212,10 @@ class API(BaseHTTPRequestHandler):
                 used = db.execute('delete from tickets where token=? and expires>? and pc in (select id from pcs where until_ts>?)',(key,now(),now())).rowcount
                 check(used,403,'Сабақты клиент бетінен қайта аш')
                 p='/lesson'
-            if p in ('/','/client','/app.js','/client.js','/style.css','/lesson'):
+            if p in ('/','/client','/app.js','/client.js','/api.js','/style.css','/lesson'):
                 if p=='/': self.wifi(db)
                 if p=='/lesson' and not has_ticket: check(self.pc(db)['until_ts']>now(),403,'Сеанс аяқталды')
-                file={'/':'admin.html','/client':'client.html','/app.js':'app.js','/client.js':'client.js','/style.css':'style.css','/lesson':'polydev.html'}[p]
+                file={'/':'admin.html','/client':'client.html','/app.js':'app.js','/client.js':'client.js','/api.js':'api.js','/style.css':'style.css','/lesson':'polydev.html'}[p]
                 kind={'.js':'application/javascript','.html':'text/html','.css':'text/css'}[Path(file).suffix]
                 headers={'Content-Security-Policy':"default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' blob: data:; frame-src 'self'; frame-ancestors 'none'; object-src 'none'"} if p in ('/','/client') else {}
                 if p=='/lesson':
@@ -276,12 +312,21 @@ class API(BaseHTTPRequestHandler):
             if p in ('/api/heartbeat','/api/agent'):
                 native=p.endswith('agent')
                 pc=self.pc(db,native)
+                # The Render peer is a reverse proxy, not the workstation's LAN IP.
+                peer_ip = '' if ON_RENDER else self.ip
                 if native:
-                    db.execute('update pcs set agent_at=?,agent_ip=?,disk=?,ram=? where id=?',(now(),self.ip,metric(b.get('disk')),metric(b.get('ram')),pc['id']))
+                    if b.get('network') is not None:
+                        save_network(db, pc['id'], b['network'])
+                    else:
+                        db.execute('delete from pc_network where pc=?', (pc['id'],))
+                    address = seat_network(db, pc['id'], peer_ip)['ip']
+                    db.execute('update pcs set agent_at=?,agent_ip=?,disk=?,ram=? where id=?',
+                               (now(),address,metric(b.get('disk')),metric(b.get('ram')),pc['id']))
                 else:
-                    db.execute('update pcs set browser_at=?,ip=? where id=?',(now(),self.ip,pc['id']))
+                    db.execute('update pcs set browser_at=?,ip=? where id=?',(now(),peer_ip,pc['id']))
                 latest=db.execute('select status,minutes from requests where pc=? order by id desc limit 1',(pc['id'],)).fetchone()
-                return self.reply(dict(name=pc['name'],now=now(),until_ts=pc['until_ts'],request=dict(latest) if latest else None))
+                return self.reply(dict(name=pc['name'],now=now(),until_ts=pc['until_ts'],request=dict(latest) if latest else None,
+                                       network=seat_network(db, pc['id'], peer_ip)))
             if p=='/api/screen':
                 pc=self.pc(db)
                 with lock:
@@ -341,39 +386,25 @@ def available_ip():
 def main():
     cli=argparse.ArgumentParser()
     cli.add_argument('--ip',default=None,help='Wi-Fi IPv4 address')
-    cli.add_argument('--port',type=int,default=8443)
-    args=cli.parse_args()
-    cloud_port = os.environ.get('PORT')
-    if cloud_port:
-        os.umask(0o077)
-        init()
-        srv = ThreadingHTTPServer(('0.0.0.0', int(cloud_port)), API)
-        srv.hosts = set()
-        servers = [srv]
-        print(f'Cloud сервер іске қосылды (0.0.0.0:{cloud_port})', flush=True)
-        threading.Thread(target=clean_frames, daemon=True).start()
-        try: srv.serve_forever()
-        except KeyboardInterrupt: pass
-        finally: srv.server_close()
-        return
-
-    address=args.ip or available_ip()
-    if not private(address): cli.error('Wi-Fi желісінің жеке IPv4 адресін енгіз')
+    cli.add_argument('--port', type=int, default=os.environ.get("PORT", 8443))
+    args = cli.parse_args()
     os.umask(0o077)
+    address = None if ON_RENDER else (args.ip or available_ip())
+    if address is not None and not private(address):
+        cli.error('Wi-Fi желісінің жеке IPv4 адресін енгіз')
     init()
-    ctx=certs(address)
-    hosts={f'{host}:{args.port}' for host in ['localhost','127.0.0.1',address]}
-    servers=[]
-    for host in dict.fromkeys(['127.0.0.1',address]):
-        srv=ThreadingHTTPServer((host,args.port),API)
-        srv.hosts=hosts
-        srv.socket=ctx.wrap_socket(srv.socket,server_side=True)
-        servers.append(srv)
-    print(f'Әкімші: https://localhost:{args.port}/\nКлиент: https://{address}:{args.port}/men\nҚұпиясөз: {DATA/"admin-password.txt"}\nCA: {DATA/"class-ca.crt"}',flush=True)
-    threading.Thread(target=clean_frames,daemon=True).start()
-    for srv in servers[1:]: threading.Thread(target=srv.serve_forever,daemon=True).start()
-    try: servers[0].serve_forever()
-    except KeyboardInterrupt: pass
-    finally:
-        for srv in servers: srv.server_close()
+    with ThreadingHTTPServer(('0.0.0.0', args.port), API) as srv:
+        if ON_RENDER:
+            # The public HTTPS connection terminates at Render. Both session cookies stay Secure.
+            print(f'Render HTTP сервері іске қосылды (0.0.0.0:{args.port})', flush=True)
+        else:
+            srv.hosts = {f'{host}:{args.port}' for host in ('localhost', '127.0.0.1', address)}
+            srv.socket = certs(address).wrap_socket(srv.socket, server_side=True)
+            print(f'Әкімші: https://localhost:{args.port}/admin\nКлиент: https://{address}:{args.port}/men', flush=True)
+        threading.Thread(target=clean_frames, daemon=True).start()
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
 if __name__=='__main__': main()

@@ -4,75 +4,71 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>NetClass · Жұмыс орны терминалы</title>
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=control-2">
 </head>
 <body class="client-shell">
   <div class="ig-top-bar"></div>
   <header class="client-header">
-    <div>
-      <div class="brand-icon">N</div>
-      <div>
-        <strong>NetClass</strong>
-        <span>Workstation Client</span>
-      </div>
-    </div>
-    <div>
-      <span class="live-badge"><span class="live-dot"></span> NetClass · Клиент</span>
-      <button type="button" class="quiet" id="themeBtn" aria-label="Түстер режимін ауыстыру">🌓</button>
-    </div>
+    <div><span class="brand-icon" aria-hidden="true">N</span><strong>NetClass</strong></div>
+    <button type="button" class="quiet" id="themeBtn" aria-pressed="false">Түнгі режим</button>
   </header>
-
-  <div class="client-main">
-    <div class="clientbox">
-      <section id="pair">
-        <div class="ig-logo-mark">N</div>
-        <div class="eyebrow">WORKSTATION ACCESS</div>
-        <h1>ПК тіркеу</h1>
-        <p>Әкімші осы жұмыс орнына берген тіркеу кодын енгізіп, сеансты бастаңыз.</p>
-        <form id="pairForm">
-          <label>Тіркеу коды
-            <input type="password" id="code" placeholder="Мысалы: NC-8492" required>
-          </label>
-          <button>Жүйеге қосылу</button>
-        </form>
-      </section>
-
-      <section id="station" hidden>
-        <div class="eyebrow">ACTIVE TERMINAL</div>
-        <h1 id="pcName"></h1>
-        <div id="stateText" role="status"></div>
-        <p id="clock"></p>
-
-        <form id="ask" class="askbox">
+  <main class="terminal">
+    <header class="terminal-title"><h1>Жұмыс орны терминалы</h1></header>
+    <p id="notice" role="status"></p>
+    <section id="pair" class="panel pairing">
+      <h2>Компьютерді тіркеу</h2>
+      <p>Осы компьютер үшін әкімші берген кодты енгізіңіз.</p>
+      <form id="pairForm">
+        <label>Тіркеу коды<input type="password" id="code" required spellcheck="false" autocomplete="off"></label>
+        <button>Компьютерді қосу</button>
+      </form>
+    </section>
+    <section id="station" hidden>
+      <div class="station-summary">
+        <div><p class="eyebrow">Жұмыс орны</p><h2 id="pcName"></h2>
+          <span id="stateText" role="status"></span>
+        </div>
+        <div class="timer-box"><span>Қалған уақыт</span><strong id="clock" role="timer">00:00</strong></div>
+      </div>
+      <div class="station-columns">
+        <form id="ask" class="panel terminal-card">
           <h2>Уақыт сұрау</h2>
           <div id="presets" aria-label="Минутты жылдам таңдау">
-            <button type="button" data-min="15">+15 мин</button>
-            <button type="button" data-min="30">+30 мин</button>
-            <button type="button" data-min="60">+60 мин</button>
+            <button type="button" data-min="15">15 мин</button><button type="button" data-min="30">30 мин</button><button type="button" data-min="60">60 мин</button>
           </div>
-          <label>Қанша минут керек?
-            <input id="askMins" type="number" value="30" min="1" max="720" required>
-          </label>
-          <label>Түсіндірме (міндетті емес)
-            <input id="askNote" maxlength="180" placeholder="Мысалы: сервер конфигурациясын аяқтау үшін">
-          </label>
+          <label>Уақыт, минут<input id="askMins" type="number" value="30" min="1" max="720" required></label>
+          <label>Түсіндірме (міндетті емес)<input id="askNote" type="text" maxlength="180" placeholder="Қай жұмысты аяқтағыңыз келеді?"></label>
           <button id="askSend">Әкімшіге сұрау жіберу</button>
           <p id="askState" role="status"></p>
         </form>
-
+        <section class="panel terminal-card net-info">
+          <h2>Желі күйі</h2>
+          <dl class="facts">
+            <div><dt>IP</dt><dd id="netIP">Дерек жоқ</dd></div>
+            <div><dt>VLAN</dt><dd id="netVlan">Дерек жоқ</dd></div>
+            <div><dt>DHCP</dt><dd id="netDhcp">Дерек жоқ</dd></div>
+            <div><dt>Шлюз</dt><dd id="netGateway">Дерек жоқ</dd></div>
+          </dl>
+          <p id="netSource"></p>
+          <h3>Packet Tracer тексеру адрестері</h3>
+          <dl class="facts">
+            <div><dt>Gateway · VLAN 10 үлгісі</dt><dd>192.168.10.1</dd></div>
+            <div><dt>HTTP · кампус</dt><dd>203.0.113.10</dd></div>
+          </dl>
+        </section>
+      </div>
+      <div class="panel terminal-actions">
+        <div><h2>Экранды бөлісу</h2><p id="shareHint">Сеанс ашылған соң бөлісетін терезені таңдаңыз.</p></div>
         <div class="row">
-          <button id="lesson" hidden>PolyDev сабағын ашу</button>
-          <button class="quiet" id="share" hidden>Экранды бөлісу</button>
+          <button class="quiet" id="lesson" hidden>Сабақты ашу</button>
+          <button id="share" disabled>Экранды бөлісу</button>
           <button class="quiet" id="stop" hidden>Көрсетілімді тоқтату</button>
         </div>
-        <p id="shareHint" hidden>Әкімшіге өзің таңдаған терезенің немесе қойындының суреті шамамен 3 секунд сайын көрсетіледі.</p>
-      </section>
-
-      <p id="notice" role="status"></p>
-    </div>
+      </div>
+    </section>
     <div id="lessonHolder"></div>
-  </div><!-- end client-main -->
-
-  <script src="/client.js"></script>
+  </main>
+  <script src="/api.js?v=control-2"></script>
+  <script src="/client.js?v=control-2"></script>
 </body>
 </html>
