@@ -17,6 +17,9 @@ EXAMPLE = {"title": "College_Lab", "dhcp": True, "groups": [
     {"vlan": 20, "pcs": 2, "network": "192.168.20.0/24"}]}
 
 def generate(plan, target):
+    if isinstance(plan,dict) and plan.get('profile')=='campus_dhcp':
+        from campus_lab import build_campus
+        return build_campus(plan,target)
     if type(plan) is not dict or set(plan) != {"title", "dhcp", "groups"}:
         raise ValueError("Жоспарға title, dhcp және groups өрістері қажет")
     name, dynamic, groups = plan["title"], plan["dhcp"], plan["groups"]

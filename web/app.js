@@ -129,3 +129,12 @@ $('copy').onclick=()=>run(()=>navigator.clipboard.writeText($('prompt').textCont
 $('import').onclick=()=>run(()=>build(JSON.parse($('jsonPlan').value.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/g,''))));
 addGroup();addGroup(20,2,'192.168.20.0/24');refresh();
 setInterval(()=>{if(logged)refresh()},4000);setInterval(updateImage,2200);
+
+function campusPlan(){
+ return {title:'College_DHCP_NAT',profile:'campus_dhcp',nat:$('campusNat').checked,vlan20_pc:$('campusPC').checked};
+}
+$('campusBuild').onclick=()=>run(()=>build(campusPlan()));
+$('campusJson').onclick=()=>{
+ const input=$('jsonPlan');input.closest('details').open=true;
+ input.value=JSON.stringify(campusPlan(),null,2);input.focus();input.scrollIntoView({block:'center'});
+};
