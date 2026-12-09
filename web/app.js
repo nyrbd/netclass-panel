@@ -15,6 +15,18 @@ const localTime=ts=>new Date(ts*1000).toLocaleTimeString('kk-KZ',{hour:'2-digit'
 const stamp=ts=>new Date(ts*1000).toLocaleString('kk-KZ');
 const remaining=s=>Math.floor(s/60)+' мин '+String(s%60).padStart(2,'0')+' с';
 function loginView(yes){logged=yes;show('login',!yes);show('dashboard',yes);if(!yes)document.querySelectorAll('dialog[open]').forEach(d=>d.close())}
+function filterPCs(){
+ const term=$('pcSearch').value.trim().toLocaleLowerCase();
+ const state=$('pcFilter').value;
+ const tiles=Array.from($('pcs').querySelectorAll('.tile'));
+ for(const tile of tiles){
+  tile.hidden=!tile.dataset.search.includes(term) ||
+   (state!=='all' && !tile.dataset.states.split(' ').includes(state));
+ }
+ $('noMatch').hidden=!tiles.length || tiles.some(tile=>!tile.hidden);
+}
+$('pcSearch').oninput=filterPCs;
+$('pcFilter').onchange=filterPCs;
 function render(s){
  const t=s.now,issues=[];
  $('requestCount').textContent=s.requests.length+' сұрау';
@@ -32,6 +44,8 @@ function render(s){
  for(const pc of s.pcs){
   const latest=Math.max(pc.agent_at,pc.browser_at),online=latest>t-25,active=pc.until_ts>t;
   const tile=el('article','','tile'),head=el('div','','heading');
+  tile.dataset.search=[pc.name,pc.ip,pc.agent_ip].filter(Boolean).join(' ').toLocaleLowerCase();
+  tile.dataset.states=[online?'online':latest?'lost':'new', active?'active':''].join(' ');
   head.append(el('h3',pc.name),el('span',online?'Желіде':latest?'Байланыс үзілді':'Тіркелуді күтуде','pill'+(online?'':' neutral')));tile.append(head);
   tile.append(el('p',pc.agent_ip||pc.ip||'IP күтілуде','mono'),
    el('b',active?remaining(pc.until_ts-t):'Белсенді сеанс жоқ','time'));
@@ -47,6 +61,7 @@ function render(s){
   if(pc.sharing)row.append(action('Экранды көру',async()=>{viewPC=pc.id;$('viewName').textContent=pc.name;$('viewer').showModal();await updateImage()}));
   tile.append(row);$('pcs').append(tile);
  }
+ filterPCs();
  if(!s.pcs.length)$('pcs').append(el('p','Алғашқы ПК-ны қосып, кодын клиентке енгіз.'));
  let wf=0;
  for(const ap of s.aps){

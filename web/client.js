@@ -26,6 +26,17 @@ async function beat(){
  $('askState').textContent=r?r.minutes+' мин · '+({pending:'Әкімші қарап жатыр',approved:'Мақұлданды',denied:'Қабылданбады'}[r.status]):'';render()}
  catch(e){connected=false;if(e.status===401){paired=false;$('pair').hidden=false;$('station').hidden=true}render()}
 }
+function markPreset(){
+ for(const b of $('presets').querySelectorAll('button')){
+  b.setAttribute('aria-pressed',String(Number(b.dataset.min)===Number($('askMins').value)));
+ }
+}
+$('presets').onclick=e=>{
+ const button=e.target.closest('button[data-min]');
+ if(button){$('askMins').value=button.dataset.min;markPreset()}
+};
+$('askMins').oninput=markPreset;
+markPreset();
 $('ask').onsubmit=async e=>{
  e.preventDefault();$('askSend').disabled=true;
  try{await post('request-time',{minutes:Number($('askMins').value),note:$('askNote').value});$('askNote').value='';await beat()}

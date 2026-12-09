@@ -42,7 +42,6 @@ def init():
         env_pw = os.environ.get('ADMIN_PASSWORD', '').strip()
         if env_pw:
             db.execute("insert or replace into meta values('admin',?)", (digest(env_pw),))
-            print(f'Әкімші құпиясөзі (ENV): {env_pw}', flush=True)
         elif not db.execute("select 1 from meta where k='admin'").fetchone():
             password=secrets.token_urlsafe(15)
             db.execute("insert into meta values('admin',?)",(digest(password),))
