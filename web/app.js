@@ -106,7 +106,7 @@ for(const [id,key,title] of [['addPC','pcs','Жаңа компьютер'],['add
  $(id).onclick=()=>{kind=key;$('newtitle').textContent=title;$('newName').value='';$('new').showModal()};
 }
 $('newform').onsubmit=e=>{e.preventDefault();run(async()=>{const result=await api(kind,{name:$('newName').value});$('new').close();
- $('token').textContent=result.token;$('instructions').textContent=kind==='pcs'?'Клиент ПК-да /client бетін ашып, осы кодты енгіз. Windows агентіне де осы код керек.':'Осы кодты OpenWrt жинаушысының token файлына сақта.';
+ $('token').textContent=result.token;$('instructions').textContent=kind==='pcs'?'Клиент ПК-да /men бетін ашып, осы кодты енгіз. Windows агентіне де осы код керек.':'Осы кодты OpenWrt жинаушысының token файлына сақта.';
  $('secret').showModal();await refresh()})};
 $('secret').onclose=()=>{$('token').textContent=''};
 $('copyToken').onclick=()=>run(()=>navigator.clipboard.writeText($('token').textContent));

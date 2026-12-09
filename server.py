@@ -167,6 +167,8 @@ class API(BaseHTTPRequestHandler):
             self.send_data(500,b'{"error":"Server error"}')
     def dispatch(self,db,b,post):
         p=self.path_only
+        if not post and p in ('/men', '/men/'):
+            p='/client'
         if not post:
             has_ticket = p.startswith('/lesson/')
             if has_ticket:
@@ -367,7 +369,7 @@ def main():
         srv.hosts=hosts
         srv.socket=ctx.wrap_socket(srv.socket,server_side=True)
         servers.append(srv)
-    print(f'Әкімші: https://localhost:{args.port}/\nКлиент: https://{address}:{args.port}/client\nҚұпиясөз: {DATA/"admin-password.txt"}\nCA: {DATA/"class-ca.crt"}',flush=True)
+    print(f'Әкімші: https://localhost:{args.port}/\nКлиент: https://{address}:{args.port}/men\nҚұпиясөз: {DATA/"admin-password.txt"}\nCA: {DATA/"class-ca.crt"}',flush=True)
     threading.Thread(target=clean_frames,daemon=True).start()
     for srv in servers[1:]: threading.Thread(target=srv.serve_forever,daemon=True).start()
     try: servers[0].serve_forever()
