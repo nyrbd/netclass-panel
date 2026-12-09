@@ -521,3 +521,5 @@ pre {
   .meters { grid-template-columns: repeat(2, 1fr); }
   .formrow, .desk-tools { grid-template-columns: 1fr; }
 }
+
+[hidden] { display: none !important; }
