@@ -524,14 +524,17 @@ pre {
 
 [hidden] { display: none !important; }
 
-/* Safari flex-basis 0% collapse fix */
-.app-shell { display: block; width: 100%; }
-.main-area { display: block; width: calc(100% - 256px); margin-left: 256px; max-width: none; }
-@media (max-width: 900px) {
-  .main-area { width: 100%; margin-left: 0; }
-}
 
-/* Force visibility and cache-busted layout v5 */
-main, .main-area, .client-main { display: block !important; visibility: visible !important; opacity: 1 !important; }
-.main-area { position: relative; z-index: 1; min-height: 100vh; width: calc(100% - 256px) !important; margin-left: 256px !important; }
-.client-main { display: flex !important; width: 100% !important; }
+body.dark { color-scheme: dark; }
+.app-shell { display:block; }
+.main-area { min-width:0; }
+#loginError { color:var(--alert); margin-top:12px; }
+#auth button,#pairForm button,#askSend { width:100%; }
+.client-header > div { display:flex; gap:12px; align-items:center; }
+#lessonHolder { width:100%; max-width:1100px; margin-top:24px; }
+@media(max-width:900px){
+ .sidebar { flex-wrap:wrap; gap:10px; }
+ #nav { width:100%; overflow-x:auto; }
+ #nav button { flex-shrink:0; }
+ .sidebar-footer { margin:0; }
+}

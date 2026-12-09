@@ -10,8 +10,8 @@
   <div class="ig-top-bar"></div>
 
   <!-- Login View -->
-  <div id="loginWrap" class="login-wrap">
-    <section id="login" class="login">
+  <div id="login" class="login-wrap">
+    <section class="login">
       <div class="ig-logo-mark">N</div>
       <div class="eyebrow">NETCLASS ENTERPRISE · NOC</div>
       <h1>Әкімшіге кіру</h1>
@@ -20,8 +20,9 @@
         <label>Құпиясөз
           <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••" required>
         </label>
-        <button style="width:100%;padding:12px;">Жүйеге кіру</button>
+        <button>Жүйеге кіру</button>
       </form>
+      <p id="loginError" role="alert"></p>
     </section>
   </div>
 
@@ -60,18 +61,18 @@
       </nav>
 
       <div class="sidebar-footer">
-        <button type="button" id="themeBtn" class="quiet" onclick="document.body.classList.toggle('dark')">🌓 Түнгі / Күндізгі режим</button>
+        <button type="button" id="themeBtn" class="quiet">🌓 Түнгі / Күндізгі режим</button>
         <button id="logout" class="quiet">Шығу</button>
       </div>
     </aside>
 
-    <div class="main-area">
+    <main class="main-area">
       <div class="topbar">
         <div>
           <div class="eyebrow">NETCLASS / ASPC INFRASTRUCTURE</div>
           <h1>Сыныпты басқару</h1>
         </div>
-        <div class="live-badge"><span class="live-dot"></span> Сервер белсенді · HTTPS</div>
+        <div class="live-badge"><span class="live-dot"></span> NetClass · NOC</div>
       </div>
 
       <div class="meters">
@@ -84,7 +85,7 @@
       <!-- Desk Tab -->
       <section id="desk" class="panel">
         <div class="queue">
-          <div class="heading" style="margin-bottom:8px;">
+          <div class="heading">
             <h2>Клиент сұраулары</h2>
             <span id="requestCount" class="pill">0 сұрау</span>
           </div>
@@ -132,7 +133,7 @@
         <div class="heading">
           <div>
             <h2>Packet Tracer 9.0.1 Серверлік Инфрақұрылым</h2>
-            <p style="color:var(--text-sec);font-size:14px;">Сисадминдерге қорғауға арналған дайын желілік топологиялар мен серверлер генераторы</p>
+            <p>Сисадминдерге қорғауға арналған дайын желілік топологиялар мен серверлер генераторы</p>
           </div>
         </div>
 
@@ -143,27 +144,11 @@
           <label><input type="checkbox" id="campusPC" checked> VLAN 20 үшін A2 коммутаторына сынақ ПК (VLAN20-PC) қосу</label>
           <div class="row">
             <button id="campusBuild" type="button">Кампусты .pkt жүктеу</button>
-            <button id="campusJson" class="quiet" type="button" hidden>JSON жоспар</button>
           </div>
         </div>
 
-        <h3>10 Корпоративтік Сервер Жобалары (Қорғау портфолиосы)</h3>
-        <p style="color:var(--text-sec);font-size:13px;">Кез келген серверлік топологияны VLAN генераторы арқылы лезде құрастырып, Cisco Packet Tracer 9.0.1 ішінде қорғауға болады:</p>
-        <div class="server-grid">
-          <div class="srv-card"><span class="srv-tag">01 · GATEWAY &amp; NAT</span><h4>DHCP + NAT/PAT + Web</h4><p>VLAN 10/20/30 клиенттеріне автоматты IP тарату және PAT арқылы сыртқы веб-серверге шығару.</p></div>
-          <div class="srv-card"><span class="srv-tag">02 · DNS &amp; HTTP</span><h4>Корпоративтік DNS + Intranet</h4><p>Ішкі домендік атауларды (portal.college.kz) шешу және локалды веб-порталды іске қосу.</p></div>
-          <div class="srv-card"><span class="srv-tag">03 · BACKUP</span><h4>TFTP / FTP Конфиг Сервері</h4><p>Cisco 2911 және 2960 құрылғыларының running-config файлдарын орталықтан резервтік сақтау.</p></div>
-          <div class="srv-card"><span class="srv-tag">04 · MAIL</span><h4>SMTP / POP3 Пошта Сервері</h4><p>Әкімшілік пен зертхана бөлімдері арасында ішкі электрондық пошта алмасу инфрақұрылымы.</p></div>
-          <div class="srv-card"><span class="srv-tag">05 · MONITORING</span><h4>Syslog + NTP Аудит Сервері</h4><p>Барлық коммутаторлар мен роутерлердің уақытын синхрондау және оқиғалар логын жинау.</p></div>
-          <div class="srv-card"><span class="srv-tag">06 · SECURITY</span><h4>AAA RADIUS / TACACS+</h4><p>Желілік жабдықтарға SSH арқылы орталықтандырылған логин/пароль тексерісімен кіру.</p></div>
-          <div class="srv-card"><span class="srv-tag">07 · FIREWALL</span><h4>Inter-VLAN + Extended ACL</h4><p>Студенттік VLAN мен әкімшілік серверлер арасындағы трафикті қатаң сүзу және оқшаулау.</p></div>
-          <div class="srv-card"><span class="srv-tag">08 · ROUTING</span><h4>OSPF Multi-Area + Redundancy</h4><p>Негізгі арна үзілгенде трафикті резервтік маршрутқа автоматты ауыстыру.</p></div>
-          <div class="srv-card"><span class="srv-tag">09 · VPN</span><h4>Site-to-Site IPsec VPN</h4><p>Бас корпус пен филиал желілерін шифрланған IPsec туннелі арқылы біріктіру.</p></div>
-          <div class="srv-card"><span class="srv-tag">10 · ENTERPRISE</span><h4>Толық Дата-Орталық (All-in-One)</h4><p>DHCP, DNS, Web, Syslog, NAT және ACL біріктірілген кешенді дипломдық топология.</p></div>
-        </div>
-
-        <h3>Кастом VLAN / Серверлік Зертхана Құрастырушы</h3>
-        <p style="color:var(--text-sec);font-size:13px;margin-bottom:14px;">Әр VLAN желісі мен хост санын таңда — агент 2960 коммутаторын, 2911 маршрутизаторын және 802.1Q trunk-ты автоматты баптайды.</p>
+                <h3>Кастом VLAN / Серверлік Зертхана Құрастырушы</h3>
+        <p>Әр VLAN желісі мен хост санын таңда — агент 2960 коммутаторын, 2911 маршрутизаторын және 802.1Q trunk-ты автоматты баптайды.</p>
         <form id="build">
           <div class="formrow">
             <label>Файл атауы<input id="labName" value="College_Server_Lab" required pattern="[A-Za-z0-9_-]{1,40}"></label>
@@ -180,14 +165,6 @@
             <button type="submit">Дайын .pkt жүктеу</button>
           </div>
         </form>
-
-        <!-- Hidden legacy elements kept for app.js compatibility -->
-        <div hidden>
-          <pre id="prompt"></pre>
-          <button type="button" id="copy"></button>
-          <textarea id="jsonPlan"></textarea>
-          <button id="import"></button>
-        </div>
       </section>
 
       <!-- Events Tab -->
@@ -197,7 +174,7 @@
       </section>
 
       <p id="status" role="status" aria-live="polite"></p>
-    </div><!-- end main-area -->
+    </main>
   </div>
 
   <!-- Modals -->
@@ -241,16 +218,5 @@
   </dialog>
 
   <script src="/app.js"></script>
-  <script>
-    // Sync loginWrap visibility with #login hidden attribute
-    const loginEl = document.getElementById('login');
-    const loginWrap = document.getElementById('loginWrap');
-    if (loginEl && loginWrap) {
-      const obs = new MutationObserver(() => {
-        loginWrap.hidden = loginEl.hidden;
-      });
-      obs.observe(loginEl, { attributes: true, attributeFilter: ['hidden'] });
-    }
-  </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{$(id).hidden=!visible};
-const msg=value=>{$('status').textContent=value};
+const msg=value=>{($('dashboard').hidden ? $('loginError') : $('status')).textContent=value};
 const el=(tag,text='',css='')=>{const e=document.createElement(tag);e.textContent=text;e.className=css;return e};
 function action(text,fn,css='quiet'){const b=el('button',text,css);b.type='button';b.onclick=()=>run(fn);return b}
 async function run(fn){try{await fn()}catch(e){msg(e.message)}}
@@ -99,7 +99,7 @@ async function updateImage(){
 }
 $('viewer').onclose=()=>{viewPC=0;$('imageBox').replaceChildren();if(imageURL)URL.revokeObjectURL(imageURL);imageURL=''};
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-$('nav').onclick=e=>{const tab=e.target.dataset.tab;if(!tab)return;document.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===tab;b.setAttribute('aria-pressed',String(on));show(b.dataset.tab,on)})};
+$('nav').onclick=e=>{const tab=e.target.closest('[data-tab]')?.dataset.tab;if(!tab)return;document.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===tab;b.setAttribute('aria-pressed',String(on));show(b.dataset.tab,on)})};
 $('auth').onsubmit=e=>{e.preventDefault();run(async()=>{await api('login',{password:$('pw').value});$('pw').value='';msg('');await refresh()})};
 $('logout').onclick=()=>run(async()=>{await api('logout',{});loginView(false)});
 for(const [id,key,title] of [['addPC','pcs','Жаңа компьютер'],['addAP','aps','Жаңа Wi-Fi нүктесі']]){
@@ -125,8 +125,6 @@ async function build(plan){
  a.href=url;a.download=plan.title+'.pkt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);msg('Файл жасалды және құрылымы тексерілді.');await refresh();
 }
 $('build').onsubmit=e=>{e.preventDefault();run(()=>build({title:$('labName').value,dhcp:$('dhcp').value==='yes',groups:Array.from($('groups').children,g=>({vlan:+g.querySelector('.vlan').value,pcs:+g.querySelector('.count').value,network:g.querySelector('.network').value}))}))};
-$('copy').onclick=()=>run(()=>navigator.clipboard.writeText($('prompt').textContent));
-$('import').onclick=()=>run(()=>build(JSON.parse($('jsonPlan').value.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/g,''))));
 addGroup();addGroup(20,2,'192.168.20.0/24');refresh();
 setInterval(()=>{if(logged)refresh()},4000);setInterval(updateImage,2200);
 
@@ -134,7 +132,16 @@ function campusPlan(){
  return {title:'College_DHCP_NAT',profile:'campus_dhcp',nat:$('campusNat').checked,vlan20_pc:$('campusPC').checked};
 }
 $('campusBuild').onclick=()=>run(()=>build(campusPlan()));
-$('campusJson').onclick=()=>{
- const input=$('jsonPlan');input.closest('details').open=true;
- input.value=JSON.stringify(campusPlan(),null,2);input.focus();input.scrollIntoView({block:'center'});
+
+function setTheme(dark){
+ document.body.classList.toggle('dark',dark);
+ $('themeBtn').setAttribute('aria-pressed',String(dark));
+}
+let savedTheme;
+try { savedTheme=localStorage.getItem('nc-theme'); } catch {}
+setTheme(savedTheme ? savedTheme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+$('themeBtn').onclick=()=>{
+ const dark=!document.body.classList.contains('dark');
+ setTheme(dark);
+ try { localStorage.setItem('nc-theme',dark?'dark':'light'); } catch {}
 };

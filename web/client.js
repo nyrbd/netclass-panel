@@ -69,3 +69,16 @@ $('share').onclick=async()=>{try{
  }catch(e){await stop();$('notice').textContent=e.message}};
 $('stop').onclick=async()=>{await stop();$('notice').textContent='Көрсетілім тоқтады.'};
 beat();setInterval(()=>{if(paired)beat()},4000);setInterval(render,1000);
+
+function setTheme(dark){
+ document.body.classList.toggle('dark',dark);
+ $('themeBtn').setAttribute('aria-pressed',String(dark));
+}
+let savedTheme;
+try { savedTheme=localStorage.getItem('nc-theme'); } catch {}
+setTheme(savedTheme ? savedTheme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+$('themeBtn').onclick=()=>{
+ const dark=!document.body.classList.contains('dark');
+ setTheme(dark);
+ try { localStorage.setItem('nc-theme',dark?'dark':'light'); } catch {}
+};

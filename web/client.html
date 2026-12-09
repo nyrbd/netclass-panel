@@ -9,23 +9,23 @@
 <body class="client-shell">
   <div class="ig-top-bar"></div>
   <header class="client-header">
-    <div style="display:flex;align-items:center;gap:12px;">
-      <div class="brand-icon" style="width:32px;height:32px;font-size:16px;">N</div>
+    <div>
+      <div class="brand-icon">N</div>
       <div>
-        <strong style="font-size:17px;">NetClass</strong>
-        <span style="font-size:12px;color:var(--text-sec);margin-left:8px;">Workstation Client</span>
+        <strong>NetClass</strong>
+        <span>Workstation Client</span>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:10px;">
-      <span class="live-badge"><span class="live-dot"></span> LAN Қосулы</span>
-      <button type="button" class="quiet" style="padding:6px 12px;font-size:12px;" onclick="document.body.classList.toggle('dark')">🌓</button>
+    <div>
+      <span class="live-badge"><span class="live-dot"></span> NetClass · Клиент</span>
+      <button type="button" class="quiet" id="themeBtn" aria-label="Түстер режимін ауыстыру">🌓</button>
     </div>
   </header>
 
   <div class="client-main">
     <div class="clientbox">
       <section id="pair">
-        <div class="ig-logo-mark" style="margin:0 0 18px;width:48px;height:48px;font-size:22px;">N</div>
+        <div class="ig-logo-mark">N</div>
         <div class="eyebrow">WORKSTATION ACCESS</div>
         <h1>ПК тіркеу</h1>
         <p>Әкімші осы жұмыс орнына берген тіркеу кодын енгізіп, сеансты бастаңыз.</p>
@@ -33,7 +33,7 @@
           <label>Тіркеу коды
             <input type="password" id="code" placeholder="Мысалы: NC-8492" required>
           </label>
-          <button style="width:100%;padding:12px;">Жүйеге қосылу</button>
+          <button>Жүйеге қосылу</button>
         </form>
       </section>
 
@@ -56,21 +56,21 @@
           <label>Түсіндірме (міндетті емес)
             <input id="askNote" maxlength="180" placeholder="Мысалы: сервер конфигурациясын аяқтау үшін">
           </label>
-          <button id="askSend" style="width:100%;">Әкімшіге сұрау жіберу</button>
-          <p id="askState" role="status" style="margin-top:8px;"></p>
+          <button id="askSend">Әкімшіге сұрау жіберу</button>
+          <p id="askState" role="status"></p>
         </form>
 
-        <div class="row" style="margin-top:18px;">
+        <div class="row">
           <button id="lesson" hidden>PolyDev сабағын ашу</button>
           <button class="quiet" id="share" hidden>Экранды бөлісу</button>
           <button class="quiet" id="stop" hidden>Көрсетілімді тоқтату</button>
         </div>
-        <p id="shareHint" hidden style="margin-top:10px;font-size:12px;">Әкімшіге өзің таңдаған терезенің немесе қойындының суреті шамамен 3 секунд сайын көрсетіледі.</p>
+        <p id="shareHint" hidden>Әкімшіге өзің таңдаған терезенің немесе қойындының суреті шамамен 3 секунд сайын көрсетіледі.</p>
       </section>
 
-      <p id="notice" role="status" style="margin-top:14px;"></p>
+      <p id="notice" role="status"></p>
     </div>
-    <div id="lessonHolder" style="width:100%;max-width:1100px;margin-top:24px;"></div>
+    <div id="lessonHolder"></div>
   </div><!-- end client-main -->
 
   <script src="/client.js"></script>
