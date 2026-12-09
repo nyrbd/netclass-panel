@@ -1,25 +1,256 @@
-<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NetClass · Басқару</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><div class="brand"><span class="mark">▦</span> NetClass</div><span>Сынып әкімшісі</span></header>
-<main>
-<section id="login" class="login"><div class="eyebrow">NETCLASS / LOCAL</div><h1>Әкімшіге кіру</h1><p>Сервер берген құпиясөзді енгіз.</p><form id="auth"><label>Құпиясөз<input id="pw" type="password" autocomplete="current-password" required></label><button>Кіру</button></form></section>
-<div id="dashboard" hidden><div class="heading"><div><div class="eyebrow">NETCLASS / LAN</div><h1>Сыныпты басқару</h1></div><button id="logout" class="quiet">Шығу</button></div>
-<div class="meters"><div><small>Тіркелген ПК</small><b id="mPC">0</b></div><div><small>Белсенді сеанс</small><b id="mTime">0</b></div><div><small>Wi-Fi клиенттері</small><b id="mWifi">0</b></div><div><small>Ескерту</small><b id="mIssue">0</b></div></div>
-<nav id="nav"><button data-tab="desk" aria-pressed="true">Компьютерлер</button><button data-tab="wifi">Wi-Fi</button><button data-tab="health">Диагностика</button><button data-tab="pkt">PKT агенті</button><button data-tab="events">Журнал</button></nav>
-<section id="desk" class="panel"><div class="queue"><div class="heading"><h2>Клиент сұраулары</h2><span id="requestCount" class="pill"></span></div><div id="requests" aria-live="polite"></div></div><div class="heading"><h2>Жұмыс орындары</h2><button id="addPC">+ ПК қосу</button></div><div class="desk-tools"><label>Компьютерді іздеу<input type="search" id="pcSearch" placeholder="ПК атауы немесе IP"></label><label>Көрсету<select id="pcFilter"><option value="all">Барлығы</option><option value="active">Белсенді сеанс</option><option value="online">Желіде</option><option value="lost">Байланысы үзілген</option><option value="new">Тіркелуді күтуде</option></select></label></div><p id="noMatch" hidden>Сәйкес компьютер табылмады.</p><div id="pcs" class="cards"></div></section>
-<section id="wifi" class="panel" hidden><div class="heading"><h2>Қосылу нүктелері</h2><button id="addAP">+ Нүкте қосу</button></div><div id="aps" class="cards"></div></section>
-<section id="health" class="panel" hidden><h2>Желі мен құрылғы күйі</h2><div id="issues"></div><h3>Windows агентінің соңғы өлшемдері</h3><div id="metrics"></div></section>
-<section id="pkt" class="panel" hidden><h2>Packet Tracer зертханасы</h2><details open><summary>DHCP Cisco · толық кампус (Packet Tracer 9.0.1)</summary><p>5 ПК, A1/A2, D1/D2/D3, ядро коммутаторы, DHCP маршрутизаторы және қорек құрылғысы.</p>
-<label><input type="checkbox" id="campusNat" checked> NAT/PAT, ISP және сыртқы HTTP сервер қосу</label>
-<label><input type="checkbox" id="campusPC" checked> VLAN 20 үшін A2-ге сынақ ПК қосу</label>
-<div class="row"><button id="campusBuild" type="button">Кампусты .pkt жүктеу</button><button id="campusJson" class="quiet" type="button">JSON жоспарды көрсету</button></div></details><h3>Қарапайым VLAN зертханасы</h3><p>Әр VLAN үшін желі мен ПК санын таңда. Агент 2960 коммутаторын, 2911 маршрутизаторын және trunk-ты баптайды.</p>
-<form id="build"><div class="formrow"><label>Файл атауы<input id="labName" value="College_Lab" required pattern="[A-Za-z0-9_-]{1,40}"></label><label>IP тарату<select id="dhcp"><option value="yes">DHCP · .100-ден</option><option value="no">Статикалық · .10-нан</option></select></label></div>
-<div id="groups"></div><div class="row"><button id="addGroup" class="quiet" type="button">+ VLAN</button><button type="submit">.pkt жүктеу</button></div></form>
-<details><summary>ChatGPT Plus-та .pkt жасау</summary><p>Python қосылған чатқа жинақты тіркеп, тапсырмаңды бер. Агент нұсқаулығы жинақтағы PKT_PLUS.md ішінде.</p><a href="/api/plus-kit" download>ChatGPT үшін PKT жинағын жүктеу</a></details><details><summary>ChatGPT жоспарын осы панельде қолдану</summary><p>Мәтінді ChatGPT-ге көшіріп, соңына тапсырмаңды жаз. Жауаптағы JSON-ды төменге қой.</p><pre id="prompt">Мына тапсырманы NetClass жоспарына айналдыр. Тек JSON қайтар. Формат: {"title":"College_Lab","dhcp":true,"groups":[{"vlan":10,"pcs":2,"network":"192.168.10.0/24"}]}. Әр VLAN бірегей, 2–1001; жеке /24; 1–6 VLAN; барлығы 24 ПК дейін. Бір 2960 және бір 2911. Қалған талаптар қолдауға келмесе, оны ашық айт. Толық DHCP Cisco кампусы үшін балама формат: {"title":"College_DHCP_NAT","profile":"campus_dhcp","nat":true,"vlan20_pc":true}. Тапсырмам:</pre><button type="button" id="copy" class="quiet">Промптты көшіру</button><label>JSON жоспар<textarea id="jsonPlan" rows="4"></textarea></label><button id="import" class="quiet">Жоспардан .pkt жасау</button></details>
-</section><section id="events" class="panel" hidden><h2>Оқиғалар журналы</h2><div id="history"></div></section>
-</div><p id="status" role="status" aria-live="polite"></p>
-</main>
-<dialog id="new"><form id="newform"><h2 id="newtitle"></h2><label>Атауы<input id="newName" maxlength="60" required></label><div class="row"><button>Тіркеу</button><button type="button" class="quiet close">Жабу</button></div></form></dialog>
-<dialog id="secret"><h2>Тіркеу коды</h2><p id="instructions"></p><pre id="token"></pre><div class="row"><button id="copyToken">Көшіру</button><button class="quiet close">Жабу</button></div></dialog>
-<dialog id="session"><form id="timeform"><h2 id="sessionName"></h2><label>Қазіргі сәттен бастап, минут<input type="number" min="1" max="720" value="30" id="minutes" required></label><div class="row"><button>Уақыт беру</button><button type="button" class="quiet close">Жабу</button></div></form></dialog>
-<dialog id="viewer"><h2 id="viewName"></h2><div id="imageBox"></div><p id="viewStatus"></p><button class="quiet close">Жабу</button></dialog>
-<script src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NetClass · Басқару орталығы</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="ig-top-bar"></div>
+
+  <!-- Login View -->
+  <div id="loginWrap" class="login-wrap">
+    <section id="login" class="login">
+      <div class="ig-logo-mark">N</div>
+      <div class="eyebrow">NETCLASS ENTERPRISE · NOC</div>
+      <h1>Әкімшіге кіру</h1>
+      <p>Желілік инфрақұрылым мен зертханаларды басқару панелі</p>
+      <form id="auth">
+        <label>Құпиясөз
+          <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        </label>
+        <button style="width:100%;padding:12px;">Жүйеге кіру</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="dashboard" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-icon">N</div>
+        <div>
+          <span class="brand-title">NetClass</span>
+          <span class="brand-sub">NOC &amp; Lab Studio</span>
+        </div>
+      </div>
+
+      <nav id="nav">
+        <button data-tab="desk" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          Компьютерлер
+        </button>
+        <button data-tab="wifi">
+          <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+          Wi-Fi желісі
+        </button>
+        <button data-tab="health">
+          <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Диагностика
+        </button>
+        <button data-tab="pkt">
+          <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+          PKT Серверлер
+        </button>
+        <button data-tab="events">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Оқиғалар журналы
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" id="themeBtn" class="quiet" onclick="document.body.classList.toggle('dark')">🌓 Түнгі / Күндізгі режим</button>
+        <button id="logout" class="quiet">Шығу</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <div class="topbar">
+        <div>
+          <div class="eyebrow">NETCLASS / ASPC INFRASTRUCTURE</div>
+          <h1>Сыныпты басқару</h1>
+        </div>
+        <div class="live-badge"><span class="live-dot"></span> Сервер белсенді · HTTPS</div>
+      </div>
+
+      <div class="meters">
+        <div><small>Тіркелген ПК</small><b id="mPC">0</b></div>
+        <div><small>Белсенді сеанс</small><b id="mTime">0</b></div>
+        <div><small>Wi-Fi клиенттері</small><b id="mWifi">0</b></div>
+        <div><small>Ескертулер</small><b id="mIssue">0</b></div>
+      </div>
+
+      <!-- Desk Tab -->
+      <section id="desk" class="panel">
+        <div class="queue">
+          <div class="heading" style="margin-bottom:8px;">
+            <h2>Клиент сұраулары</h2>
+            <span id="requestCount" class="pill">0 сұрау</span>
+          </div>
+          <div id="requests" aria-live="polite"></div>
+        </div>
+        <div class="heading">
+          <h2>Жұмыс орындары</h2>
+          <button id="addPC">+ ПК қосу</button>
+        </div>
+        <div class="desk-tools">
+          <label>Компьютерді іздеу<input type="search" id="pcSearch" placeholder="ПК атауы немесе IP мекенжай"></label>
+          <label>Көрсету
+            <select id="pcFilter">
+              <option value="all">Барлығы</option>
+              <option value="active">Белсенді сеанс</option>
+              <option value="online">Желіде</option>
+              <option value="lost">Байланысы үзілген</option>
+              <option value="new">Тіркелуді күтуде</option>
+            </select>
+          </label>
+        </div>
+        <p id="noMatch" hidden>Сәйкес компьютер табылмады.</p>
+        <div id="pcs" class="cards"></div>
+      </section>
+
+      <!-- Wi-Fi Tab -->
+      <section id="wifi" class="panel" hidden>
+        <div class="heading">
+          <h2>Қосылу нүктелері (OpenWrt / LAN)</h2>
+          <button id="addAP">+ Нүкте қосу</button>
+        </div>
+        <div id="aps" class="cards"></div>
+      </section>
+
+      <!-- Health Tab -->
+      <section id="health" class="panel" hidden>
+        <h2>Желі мен құрылғы күйі</h2>
+        <div id="issues"></div>
+        <h3>Агенттердің соңғы телеметриясы</h3>
+        <div id="metrics"></div>
+      </section>
+
+      <!-- PKT Server Labs Tab -->
+      <section id="pkt" class="panel" hidden>
+        <div class="heading">
+          <div>
+            <h2>Packet Tracer 9.0.1 Серверлік Инфрақұрылым</h2>
+            <p style="color:var(--text-sec);font-size:14px;">Сисадминдерге қорғауға арналған дайын желілік топологиялар мен серверлер генераторы</p>
+          </div>
+        </div>
+
+        <div class="campus-hero">
+          <h3>DHCP Cisco · Толық кампус + NAT/PAT + Public Web</h3>
+          <p>16 құрылғы, 18 байланыс: A1/A2, D1/D2/D3, Core коммутаторы, DHCP/NAT маршрутизаторы, ISP және сыртқы HTTP сервер (203.0.113.10).</p>
+          <label><input type="checkbox" id="campusNat" checked> NAT/PAT (198.51.100.1), ISP және сыртқы HTTP сервер қосу</label>
+          <label><input type="checkbox" id="campusPC" checked> VLAN 20 үшін A2 коммутаторына сынақ ПК (VLAN20-PC) қосу</label>
+          <div class="row">
+            <button id="campusBuild" type="button">Кампусты .pkt жүктеу</button>
+            <button id="campusJson" class="quiet" type="button" hidden>JSON жоспар</button>
+          </div>
+        </div>
+
+        <h3>10 Корпоративтік Сервер Жобалары (Қорғау портфолиосы)</h3>
+        <p style="color:var(--text-sec);font-size:13px;">Кез келген серверлік топологияны VLAN генераторы арқылы лезде құрастырып, Cisco Packet Tracer 9.0.1 ішінде қорғауға болады:</p>
+        <div class="server-grid">
+          <div class="srv-card"><span class="srv-tag">01 · GATEWAY &amp; NAT</span><h4>DHCP + NAT/PAT + Web</h4><p>VLAN 10/20/30 клиенттеріне автоматты IP тарату және PAT арқылы сыртқы веб-серверге шығару.</p></div>
+          <div class="srv-card"><span class="srv-tag">02 · DNS &amp; HTTP</span><h4>Корпоративтік DNS + Intranet</h4><p>Ішкі домендік атауларды (portal.college.kz) шешу және локалды веб-порталды іске қосу.</p></div>
+          <div class="srv-card"><span class="srv-tag">03 · BACKUP</span><h4>TFTP / FTP Конфиг Сервері</h4><p>Cisco 2911 және 2960 құрылғыларының running-config файлдарын орталықтан резервтік сақтау.</p></div>
+          <div class="srv-card"><span class="srv-tag">04 · MAIL</span><h4>SMTP / POP3 Пошта Сервері</h4><p>Әкімшілік пен зертхана бөлімдері арасында ішкі электрондық пошта алмасу инфрақұрылымы.</p></div>
+          <div class="srv-card"><span class="srv-tag">05 · MONITORING</span><h4>Syslog + NTP Аудит Сервері</h4><p>Барлық коммутаторлар мен роутерлердің уақытын синхрондау және оқиғалар логын жинау.</p></div>
+          <div class="srv-card"><span class="srv-tag">06 · SECURITY</span><h4>AAA RADIUS / TACACS+</h4><p>Желілік жабдықтарға SSH арқылы орталықтандырылған логин/пароль тексерісімен кіру.</p></div>
+          <div class="srv-card"><span class="srv-tag">07 · FIREWALL</span><h4>Inter-VLAN + Extended ACL</h4><p>Студенттік VLAN мен әкімшілік серверлер арасындағы трафикті қатаң сүзу және оқшаулау.</p></div>
+          <div class="srv-card"><span class="srv-tag">08 · ROUTING</span><h4>OSPF Multi-Area + Redundancy</h4><p>Негізгі арна үзілгенде трафикті резервтік маршрутқа автоматты ауыстыру.</p></div>
+          <div class="srv-card"><span class="srv-tag">09 · VPN</span><h4>Site-to-Site IPsec VPN</h4><p>Бас корпус пен филиал желілерін шифрланған IPsec туннелі арқылы біріктіру.</p></div>
+          <div class="srv-card"><span class="srv-tag">10 · ENTERPRISE</span><h4>Толық Дата-Орталық (All-in-One)</h4><p>DHCP, DNS, Web, Syslog, NAT және ACL біріктірілген кешенді дипломдық топология.</p></div>
+        </div>
+
+        <h3>Кастом VLAN / Серверлік Зертхана Құрастырушы</h3>
+        <p style="color:var(--text-sec);font-size:13px;margin-bottom:14px;">Әр VLAN желісі мен хост санын таңда — агент 2960 коммутаторын, 2911 маршрутизаторын және 802.1Q trunk-ты автоматты баптайды.</p>
+        <form id="build">
+          <div class="formrow">
+            <label>Файл атауы<input id="labName" value="College_Server_Lab" required pattern="[A-Za-z0-9_-]{1,40}"></label>
+            <label>IP тарату режимі
+              <select id="dhcp">
+                <option value="yes">DHCP сервер · .100-ден бастап</option>
+                <option value="no">Статикалық IP · .10-нан бастап</option>
+              </select>
+            </label>
+          </div>
+          <div id="groups"></div>
+          <div class="row">
+            <button id="addGroup" class="quiet" type="button">+ VLAN қосу</button>
+            <button type="submit">Дайын .pkt жүктеу</button>
+          </div>
+        </form>
+
+        <!-- Hidden legacy elements kept for app.js compatibility -->
+        <div hidden>
+          <pre id="prompt"></pre>
+          <button type="button" id="copy"></button>
+          <textarea id="jsonPlan"></textarea>
+          <button id="import"></button>
+        </div>
+      </section>
+
+      <!-- Events Tab -->
+      <section id="events" class="panel" hidden>
+        <h2>Оқиғалар журналы</h2>
+        <div id="history"></div>
+      </section>
+
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <!-- Modals -->
+  <dialog id="new">
+    <form id="newform">
+      <h2 id="newtitle"></h2>
+      <label>Атауы<input id="newName" maxlength="60" required></label>
+      <div class="row">
+        <button>Тіркеу</button>
+        <button type="button" class="quiet close">Жабу</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="secret">
+    <h2>Тіркеу коды</h2>
+    <p id="instructions"></p>
+    <pre id="token"></pre>
+    <div class="row">
+      <button id="copyToken">Көшіру</button>
+      <button class="quiet close">Жабу</button>
+    </div>
+  </dialog>
+
+  <dialog id="session">
+    <form id="timeform">
+      <h2 id="sessionName"></h2>
+      <label>Қазіргі сәттен бастап, минут<input type="number" min="1" max="720" value="30" id="minutes" required></label>
+      <div class="row">
+        <button>Уақыт беру</button>
+        <button type="button" class="quiet close">Жабу</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="viewer">
+    <h2 id="viewName"></h2>
+    <div id="imageBox"></div>
+    <p id="viewStatus"></p>
+    <button class="quiet close">Жабу</button>
+  </dialog>
+
+  <script src="/app.js"></script>
+  <script>
+    // Sync loginWrap visibility with #login hidden attribute
+    const loginEl = document.getElementById('login');
+    const loginWrap = document.getElementById('loginWrap');
+    if (loginEl && loginWrap) {
+      const obs = new MutationObserver(() => {
+        loginWrap.hidden = loginEl.hidden;
+      });
+      obs.observe(loginEl, { attributes: true, attributeFilter: ['hidden'] });
+    }
+  </script>
+</body>
+</html>

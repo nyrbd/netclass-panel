@@ -1,6 +1,78 @@
-<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NetClass · Клиент</title><link rel="stylesheet" href="/style.css"></head><body><header><div class="brand"><span class="mark">▦</span> NetClass</div><span>Жұмыс орны</span></header><main>
-<div class="clientbox"><section id="pair"><h1>ПК тіркеу</h1><p>Әкімші осы орынға берген кодты енгіз.</p><form id="pairForm"><label>Тіркеу коды<input type="password" id="code" required></label><button>Қосылу</button></form></section>
-<section id="station" hidden><h1 id="pcName"></h1><div id="stateText" role="status"></div><p id="clock"></p><form id="ask" class="askbox"><h2>Уақыт сұрау</h2><div id="presets" aria-label="Минутты жылдам таңдау"><button type="button" data-min="15">15 мин</button><button type="button" data-min="30">30 мин</button><button type="button" data-min="60">60 мин</button></div><label>Қанша минут керек?<input id="askMins" type="number" value="30" min="1" max="720" required></label><label>Түсіндірме (міндетті емес)<input id="askNote" maxlength="180" placeholder="Мысалы, зертханалық жұмысты аяқтау үшін"></label><button id="askSend">Сұрау жіберу</button><p id="askState" role="status"></p></form>
-<div class="row"><button id="lesson" hidden>PolyDev сабағын ашу</button><button class="quiet" id="share" hidden>Экранды бөлісу</button><button id="stop" hidden>Көрсетілімді тоқтату</button></div>
-<p id="shareHint" hidden>Әкімшіге өзің таңдаған терезенің немесе қойындының суреті шамамен 3 секунд сайын көрсетіледі.</p></section><p id="notice" role="status"></p></div>
-<div id="lessonHolder"></div></main><script src="/client.js"></script></body></html>
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NetClass · Жұмыс орны терминалы</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="client-shell">
+  <div class="ig-top-bar"></div>
+  <header class="client-header">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="brand-icon" style="width:32px;height:32px;font-size:16px;">N</div>
+      <div>
+        <strong style="font-size:17px;">NetClass</strong>
+        <span style="font-size:12px;color:var(--text-sec);margin-left:8px;">Workstation Client</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="live-badge"><span class="live-dot"></span> LAN Қосулы</span>
+      <button type="button" class="quiet" style="padding:6px 12px;font-size:12px;" onclick="document.body.classList.toggle('dark')">🌓</button>
+    </div>
+  </header>
+
+  <main class="client-main">
+    <div class="clientbox">
+      <section id="pair">
+        <div class="ig-logo-mark" style="margin:0 0 18px;width:48px;height:48px;font-size:22px;">N</div>
+        <div class="eyebrow">WORKSTATION ACCESS</div>
+        <h1>ПК тіркеу</h1>
+        <p>Әкімші осы жұмыс орнына берген тіркеу кодын енгізіп, сеансты бастаңыз.</p>
+        <form id="pairForm">
+          <label>Тіркеу коды
+            <input type="password" id="code" placeholder="Мысалы: NC-8492" required>
+          </label>
+          <button style="width:100%;padding:12px;">Жүйеге қосылу</button>
+        </form>
+      </section>
+
+      <section id="station" hidden>
+        <div class="eyebrow">ACTIVE TERMINAL</div>
+        <h1 id="pcName"></h1>
+        <div id="stateText" role="status"></div>
+        <p id="clock"></p>
+
+        <form id="ask" class="askbox">
+          <h2>Уақыт сұрау</h2>
+          <div id="presets" aria-label="Минутты жылдам таңдау">
+            <button type="button" data-min="15">+15 мин</button>
+            <button type="button" data-min="30">+30 мин</button>
+            <button type="button" data-min="60">+60 мин</button>
+          </div>
+          <label>Қанша минут керек?
+            <input id="askMins" type="number" value="30" min="1" max="720" required>
+          </label>
+          <label>Түсіндірме (міндетті емес)
+            <input id="askNote" maxlength="180" placeholder="Мысалы: сервер конфигурациясын аяқтау үшін">
+          </label>
+          <button id="askSend" style="width:100%;">Әкімшіге сұрау жіберу</button>
+          <p id="askState" role="status" style="margin-top:8px;"></p>
+        </form>
+
+        <div class="row" style="margin-top:18px;">
+          <button id="lesson" hidden>PolyDev сабағын ашу</button>
+          <button class="quiet" id="share" hidden>Экранды бөлісу</button>
+          <button class="quiet" id="stop" hidden>Көрсетілімді тоқтату</button>
+        </div>
+        <p id="shareHint" hidden style="margin-top:10px;font-size:12px;">Әкімшіге өзің таңдаған терезенің немесе қойындының суреті шамамен 3 секунд сайын көрсетіледі.</p>
+      </section>
+
+      <p id="notice" role="status" style="margin-top:14px;"></p>
+    </div>
+    <div id="lessonHolder" style="width:100%;max-width:1100px;margin-top:24px;"></div>
+  </main>
+
+  <script src="/client.js"></script>
+</body>
+</html>
