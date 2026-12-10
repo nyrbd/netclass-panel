@@ -282,3 +282,16 @@ pre {
   .meters { grid-template-columns: repeat(2, 1fr); }
   .noc-grid { grid-template-columns: 1fr; }
 }
+
+/* Мәзірге тінтуір апарғанда негізгі бетті жұмсақ жылжыту */
+.main-area, main {
+  transition: margin-left 0.36s var(--spring) !important;
+}
+body:has(.sidebar:hover) .main-area,
+body:has(.sidebar:hover) main {
+  margin-left: 286px !important;
+}
+.sidebar-footer button {
+  padding: 10px 14px !important;
+  gap: 10px !important;
+}
