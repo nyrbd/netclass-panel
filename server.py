@@ -221,6 +221,14 @@ class API(BaseHTTPRequestHandler):
                 if p=='/lesson':
                     headers={'Content-Security-Policy':"sandbox allow-scripts; frame-ancestors 'self'; form-action 'none'; connect-src https://generativelanguage.googleapis.com"}
                 return self.send_data(200,(ROOT/'web'/file).read_bytes(),kind+'; charset=utf-8',headers)
+            if p in ('/noc.css', '/media/canopy.jpg', '/media/servers.jpg'):
+                mime = 'text/css; charset=utf-8' if p.endswith('.css') else 'image/jpeg'
+                return self.send_data(200, (ROOT / 'web' / p[1:]).read_bytes(), mime)
+            if p == '/api/diagnostic-agent':
+                self.admin(db)
+                return self.send_data(200, (ROOT / 'tools/diagnostic_agent.py').read_bytes(),
+                                      'application/octet-stream',
+                                      {'Content-Disposition': 'attachment; filename="diagnostic_agent.py"'})
             if p=='/api/plus-kit':
                 self.admin(db)
                 return self.send_data(200,(ROOT/'examples/PKT_ChatGPT_Kit.zip').read_bytes(),'application/zip',{'Content-Disposition':'attachment; filename=PKT_ChatGPT_Kit.zip'})

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>NetClass · Басқару орталығы</title>
-  <link rel="stylesheet" href="/style.css?v=control-2">
+  <link rel="stylesheet" href="/noc.css?v=1">
 </head>
 <body>
   <div class="ig-top-bar"></div>
@@ -30,46 +30,46 @@
   <div id="dashboard" class="app-shell" hidden>
     <aside class="sidebar">
       <div class="brand-box">
-        <div class="brand-icon">N</div>
+        <button class="brand-icon" id="navSize" aria-expanded="true" aria-label="Мәзір енін өзгерту" title="Мәзір енін өзгерту">N</button>
         <div>
           <span class="brand-title">NetClass</span>
           <span class="brand-sub">NOC &amp; Lab Studio</span>
         </div>
       </div>
 
-      <nav id="nav">
-        <button data-tab="desk" aria-pressed="true">
+      <nav id="nav" aria-label="Басқару бөлімдері">
+        <button data-tab="desk" aria-label="Компьютерлер" title="Компьютерлер" aria-pressed="true">
           <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          Компьютерлер
+          <span>Компьютерлер</span>
         </button>
-        <button data-tab="wifi">
+        <button data-tab="wifi" aria-label="Wi-Fi желісі" title="Wi-Fi желісі">
           <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
-          Wi-Fi желісі
+          <span>Wi-Fi желісі</span>
         </button>
-        <button data-tab="health">
+        <button data-tab="health" aria-label="Диагностика" title="Диагностика">
           <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          Диагностика
+          <span>Диагностика</span>
         </button>
-        <button data-tab="pkt">
+        <button data-tab="pkt" aria-label="PKT агенті" title="PKT агенті">
           <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-          PKT агенті
+          <span>PKT агенті</span>
         </button>
-        <button data-tab="events">
+        <button data-tab="events" aria-label="Оқиғалар журналы" title="Оқиғалар журналы">
           <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          Оқиғалар журналы
+          <span>Оқиғалар журналы</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
-        <button type="button" id="themeBtn" class="quiet">🌓 Түнгі / Күндізгі режим</button>
-        <button id="logout" class="quiet">Шығу</button>
+        <button type="button" id="themeBtn" class="quiet">◐ <span>Түс режимі</span></button>
+        <button id="logout" class="quiet" aria-label="Шығу" title="Шығу">↪ <span>Шығу</span></button>
       </div>
     </aside>
 
     <main class="main-area">
-      <div class="topbar">
+      <header class="overview"><div class="topbar">
         <div>
-          <h1>Басқару орталығы</h1>
+          <p class="kicker">NetClass / Басқару орталығы</p><h1 id="sectionTitle">Компьютерлер</h1>
         </div>
         <span id="connection" class="connection" role="status">Байланыс тексерілуде</span>
       </div>
@@ -82,15 +82,9 @@
         <div><small>Ескертулер</small><b id="mIssue">0</b></div>
       </div>
 
+      </header>
       <!-- Desk Tab -->
       <section id="desk" class="panel">
-        <div class="queue">
-          <div class="heading">
-            <h2>Клиент сұраулары</h2>
-            <span id="requestCount" class="pill">0 сұрау</span>
-          </div>
-          <div id="requests" aria-live="polite"></div>
-        </div>
         <div class="heading">
           <h2>Жұмыс орындары</h2>
           <button id="addPC">+ ПК қосу</button>
@@ -109,39 +103,50 @@
         </div>
         <p id="noMatch" hidden>Сәйкес компьютер табылмады.</p>
         <div id="pcs" class="cards"></div>
+        <div class="queue">
+          <div class="heading">
+            <h2>Клиент сұраулары</h2>
+            <span id="requestCount" class="pill">0 сұрау</span>
+          </div>
+          <div id="requests" aria-live="polite"></div>
+        </div>
+
       </section>
 
       <!-- Wi-Fi Tab -->
       <section id="wifi" class="panel" hidden>
         <div class="heading">
-          <h2>Қосылу нүктелері (OpenWrt / LAN)</h2>
+          <h2>Қосылу нүктелері</h2>
           <button id="addAP">+ Нүкте қосу</button>
         </div>
         <div id="aps" class="cards"></div>
+        <details><summary>OpenWrt нүктесін қалай қосамын?</summary>
+          <ol class="steps"><li>«Нүкте қосу» батырмасымен нүктеге атау беріңіз.</li>
+          <li>Ашылған кодты OpenWrt жинаушысының <code>/etc/netclass/token</code> файлына,
+          сервер адресін <code>/etc/netclass/url</code> файлына енгізіңіз.</li>
+          <li>Жобадағы <code>tools/openwrt-report.sh</code> жинаушысын нүктеде іске қосыңыз.
+          Есеп келгенде осы бетте клиенттердің MAC, IP және сигнал деңгейі шығады.</li></ol>
+        </details>
       </section>
 
       <!-- Health Tab -->
       <section id="health" class="panel" hidden>
-        <h2>Желі мен құрылғы күйі</h2>
-        <div id="issues"></div>
-        <div data-lab-evidence></div>
-        <h3>Агенттердің соңғы телеметриясы</h3>
-        <div id="metrics"></div>
+        <div class="heading"><h2>Құрылғы диагностикасы</h2><button type="button" id="agentSetup">Агент қосу</button></div>
+        <div class="diag-layout"><div><h3>Ескертулер</h3><div id="issues"></div>
+        <h3>Жұмыс орындары</h3><div id="metrics"></div></div>
+        <aside class="agent-card"><img src="/media/servers.jpg" alt="Серверлік шкафтағы желілік жабдық">
+        <div><h3>Диагностика агенті</h3><p>ПК агенті жедел жад пен диск қолданысын жібереді.</p>
+        <strong id="agentCount">—</strong></div></aside></div>
       </section>
 
       <!-- PKT Server Labs Tab -->
       <section id="pkt" class="panel" hidden>
-        <div class="heading">
-          <div>
-            <h2>Packet Tracer зертханасы</h2>
-
-          </div>
-        </div>
-
-        <div data-lab-evidence></div>
-        <div class="campus-hero">
-          <h3>DHCP Cisco · Толық кампус + NAT/PAT + Public Web</h3>
-
+        <div class="heading"><h2>Зертхананы таңдау</h2></div>
+        <div class="mode"><button type="button" id="chooseCampus" aria-pressed="true">Дайын кампус</button>
+        <button type="button" id="chooseVlan" aria-pressed="false">VLAN құрастыру</button></div>
+        <div class="campus-hero" id="campusMode">
+          <h3>DHCP және NAT/PAT кампусы</h3>
+          <p>Packet Tracer 9.0.1 · <span id="campusSize"></span></p>
           <label><input type="checkbox" id="campusNat" checked> NAT/PAT (198.51.100.1), ISP және сыртқы HTTP сервер қосу</label>
           <label><input type="checkbox" id="campusPC" checked> VLAN 20 үшін A2 коммутаторына сынақ ПК (VLAN20-PC) қосу</label>
           <div class="row">
@@ -149,11 +154,11 @@
           </div>
         </div>
 
-        <h3>VLAN зертханасын құрастыру</h3>
+        <div id="vlanMode" hidden><h3>VLAN зертханасын құрастыру</h3>
         <p>Әр VLAN желісі мен хост санын таңда — агент 2960 коммутаторын, 2911 маршрутизаторын және 802.1Q trunk-ты автоматты баптайды.</p>
         <form id="build">
           <div class="formrow">
-            <label>Файл атауы<input id="labName" value="College_Server_Lab" required pattern="[A-Za-z0-9_-]{1,40}"></label>
+            <label>Файл атауы<input id="labName" value="College_Server_Lab" required pattern="[A-Za-z0-9_\-]{1,40}"></label>
             <label>IP тарату режимі
               <select id="dhcp">
                 <option value="yes">DHCP сервер · .100-ден бастап</option>
@@ -166,19 +171,34 @@
             <button id="addGroup" class="quiet" type="button">+ VLAN қосу</button>
             <button type="submit">Дайын .pkt жүктеу</button>
           </div>
-        </form>
+        </form></div>
+        <details><summary>Архитектура және CLI арқылы тексеру</summary><div data-lab-evidence></div></details>
       </section>
 
       <!-- Events Tab -->
       <section id="events" class="panel" hidden>
         <h2>Оқиғалар журналы</h2>
-        <div id="history"></div>
+        <label>Журналдан іздеу<input type="search" id="eventFilter" placeholder="ПК атауы немесе оқиға"></label><div id="history"></div>
       </section>
 
       <p id="status" role="status" aria-live="polite"></p>
     </main>
   </div>
 
+  <dialog id="agentDialog" aria-labelledby="agentTitle">
+    <h2 id="agentTitle">Диагностика агентін қосу</h2>
+    <ol class="steps"><li>«Компьютерлер» бөлімінде ПК тіркеп, оның кодын көшіріңіз.</li>
+    <li>Агентті бақылағыңыз келетін Mac немесе Linux компьютеріне жүктеңіз.</li>
+    <li>Терминалда команданы орындап, сұралғанда ПК кодын енгізіңіз.</li></ol>
+    <pre><code id="agentCommand"></code></pre>
+    <p>Жергілікті HTTPS үшін <code>--ca</code> параметрімен сыныптың CA файлын көрсетіңіз. Тоқтату үшін Ctrl+C басыңыз. Бір ПК кодын бір агент қолданады.</p>
+    <div class="row"><a class="primary" href="/api/diagnostic-agent" download>Агентті жүктеу</a>
+    <button class="quiet close">Жабу</button></div>
+  </dialog>
+  <dialog id="pcDetail" aria-labelledby="detailName"><div class="detail-cover"></div>
+    <div class="heading"><h2 id="detailName"></h2><button type="button" class="quiet close">Жабу</button></div>
+    <div id="detailBody"></div>
+  </dialog>
   <!-- Modals -->
   <dialog id="new">
     <form id="newform">
@@ -247,6 +267,6 @@ show ip nat translations</code></pre>
     </article>
   </template>
   <script src="/api.js?v=control-2"></script>
-  <script src="/app.js?v=control-2"></script>
+  <script src="/app.js?v=noc-1"></script>
 </body>
 </html>
