@@ -268,5 +268,199 @@ show ip nat translations</code></pre>
   </template>
   <script src="/api.js?v=control-2"></script>
   <script src="/app.js?v=noc-1"></script>
+
+<!-- NETCLASS_NOC_MAP_V2 -->
+<script>
+(function(){
+  function initNOC(){
+    const nav = document.getElementById('nav');
+    if(!nav || document.getElementById('nocNavBtn')) return;
+
+    // 1. Сол жақ мәзірге 6-шы батырманы қосу
+    const btn = document.createElement('button');
+    btn.id = 'nocNavBtn';
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4.5m0 0-5.5 5m5.5-5 5.5 5"/></svg><span>NOC Карта</span>`;
+    nav.appendChild(btn);
+
+    // 2. Негізгі панельдер контейнерін табу
+    const main = document.querySelector('.main-area') || document.querySelector('main') || document.body;
+    const sec = document.createElement('section');
+    sec.id = 'nocMapPanel';
+    sec.className = 'panel';
+    sec.hidden = true;
+    sec.innerHTML = `
+      <div class="heading">
+        <div>
+          <span class="eyebrow" style="color:#38bdf8;font-size:11px;font-weight:700;letter-spacing:.08em;">SENIOR SYSADMIN • TEAM LEAD NOC</span>
+          <h2 style="margin:4px 0 0;">Желі топологиясы және Қауіпсіздік орталығы</h2>
+        </div>
+        <div class="row" style="margin:0;">
+          <button type="button" class="quiet" id="nocBackupBtn">Конфиг Backup</button>
+          <button type="button" id="nocAuditBtn">Қауіпсіздік тексеруі</button>
+        </div>
+      </div>
+
+      <div class="noc-grid">
+        <div class="noc-map-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="font-size:14px;">Тірі кампус топологиясы (Click to inspect)</strong>
+            <span class="noc-badge-ok">● Барлық сілтеме белсенді</span>
+          </div>
+          <svg viewBox="0 0 640 310" style="width:100%;height:auto;display:block;">
+            <defs>
+              <linearGradient id="linkGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#34d399"/>
+              </linearGradient>
+            </defs>
+            <!-- Байланыс сызықтары -->
+            <line x1="320" y1="54" x2="320" y2="112" stroke="url(#linkGrad)" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <line x1="320" y1="158" x2="170" y2="218" stroke="url(#linkGrad)" stroke-width="2.2"/>
+            <line x1="320" y1="158" x2="470" y2="218" stroke="url(#linkGrad)" stroke-width="2.2"/>
+            <line x1="170" y1="262" x2="90" y2="295" stroke="rgba(148,163,184,0.45)" stroke-width="1.8"/>
+            <line x1="170" y1="262" x2="250" y2="295" stroke="rgba(148,163,184,0.45)" stroke-width="1.8"/>
+            <line x1="470" y1="262" x2="395" y2="295" stroke="rgba(148,163,184,0.45)" stroke-width="1.8"/>
+            <line x1="470" y1="262" x2="550" y2="295" stroke="rgba(148,163,184,0.45)" stroke-width="1.8"/>
+
+            <!-- ISP -->
+            <g class="noc-node" data-node="isp">
+              <rect x="245" y="12" width="150" height="44" rx="12" fill="rgba(56,189,248,0.14)" stroke="rgba(125,211,252,0.5)" stroke-width="1.5"/>
+              <text x="320" y="32" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">ISP / Интернет</text>
+              <text x="320" y="47" text-anchor="middle" fill="#94a3b8" font-size="10.5">203.0.113.10 • 1 Gbps</text>
+            </g>
+
+            <!-- Core Router -->
+            <g class="noc-node selected" data-node="router">
+              <rect x="225" y="112" width="190" height="48" rx="14" fill="rgba(52,211,153,0.16)" stroke="#34d399" stroke-width="2"/>
+              <text x="320" y="133" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Core Router (NAT/PAT)</text>
+              <text x="320" y="149" text-anchor="middle" fill="#a7f3d0" font-size="10.5">Cisco 2911 • 198.51.100.1</text>
+            </g>
+
+            <!-- Switch A1 -->
+            <g class="noc-node" data-node="sw1">
+              <rect x="85" y="218" width="170" height="46" rx="12" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+              <text x="170" y="238" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">Switch A1 (VLAN 10)</text>
+              <text x="170" y="254" text-anchor="middle" fill="#94a3b8" font-size="10.5">192.168.10.0/24 • ПК-Сынып</text>
+            </g>
+
+            <!-- Switch A2 -->
+            <g class="noc-node" data-node="sw2">
+              <rect x="385" y="218" width="170" height="46" rx="12" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+              <text x="470" y="238" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">Switch A2 (VLAN 20)</text>
+              <text x="470" y="254" text-anchor="middle" fill="#94a3b8" font-size="10.5">172.16.20.0/24 • Wi-Fi &amp; IoT</text>
+            </g>
+          </svg>
+          <div id="nocInspector" class="noc-card" style="margin-top:12px;">
+            <div style="font-weight:700;margin-bottom:8px;color:#38bdf8;" id="nocNodeTitle">Core Router (NAT/PAT)</div>
+            <div class="noc-kv"><span>IP мекенжайы</span><b id="nocNodeIp">198.51.100.1 / 192.168.10.1</b></div>
+            <div class="noc-kv"><span>Рөлі / Протокол</span><b id="nocNodeRole">DHCP Server + NAT Overload</b></div>
+            <div class="noc-kv"><span>Кідіріс (Ping)</span><b id="nocNodePing" style="color:#34d399;">2 ms • Тұрақты</b></div>
+          </div>
+        </div>
+
+        <div class="noc-side">
+          <!-- SLA Gauge (Fjora style) -->
+          <div class="noc-card" style="text-align:center;">
+            <div style="font-size:12px;color:#94a3b8;font-weight:700;text-transform:uppercase;">Желі тұрақтылығы (SLA)</div>
+            <svg viewBox="0 0 180 100" style="width:170px;margin:6px auto 0;display:block;">
+              <path d="M 20 88 A 70 70 0 0 1 160 88" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="12" stroke-linecap="round"/>
+              <path d="M 20 88 A 70 70 0 0 1 158 80" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linecap="round"/>
+              <text x="90" y="76" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="800">99.98%</text>
+              <text x="90" y="94" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="700">UPTIME • 30 КҮН</text>
+            </svg>
+          </div>
+
+          <!-- Port Security -->
+          <div class="noc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:14px;">Port Security қалқаны</strong>
+              <span id="nocSecBadge" class="noc-badge-warn">1 бөтен MAC</span>
+            </div>
+            <p id="nocSecText" style="font-size:12.5px;margin:0 0 10px;">Fa0/14 портында тіркелмеген құрылғы (B4:2E:99:1A:0C) анықталды.</p>
+            <button type="button" id="nocQuarantineBtn" style="width:100%;">Портты оқшаулау (Quarantine)</button>
+          </div>
+
+          <!-- NOC Action Log -->
+          <div class="noc-card">
+            <strong style="font-size:13.5px;display:block;margin-bottom:6px;">NOC Операциялар таспасы</strong>
+            <div id="nocLogList" style="font-size:12px;color:#cbd5e1;display:flex;flex-direction:column;gap:6px;">
+              <div>• [OK] Core Router running-config тексерілді</div>
+              <div>• [OK] VLAN 10 / 20 trunk байланысы тұрақты</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    main.appendChild(sec);
+
+    const nodes = {
+      isp:    { t: 'ISP / Сыртқы интернет шлюзі', ip: '203.0.113.10', role: 'BGP Uplink • Public HTTP', ping: '9 ms • 1 Gbps' },
+      router: { t: 'Core Router (NAT/PAT)', ip: '198.51.100.1 / 192.168.10.1', role: 'DHCP Server + NAT Overload', ping: '2 ms • Тұрақты' },
+      sw1:    { t: 'Switch A1 (VLAN 10 — ПК Сынып)', ip: '192.168.10.2 /24', role: 'Cisco 2960 • 802.1Q Trunk', ping: '1 ms • 12 порт' },
+      sw2:    { t: 'Switch A2 (VLAN 20 — Wi-Fi & IoT)', ip: '172.16.20.2 /24', role: 'Cisco 2960 • Port Security', ping: '1 ms • 4 AP' }
+    };
+
+    sec.querySelectorAll('.noc-node').forEach(el => {
+      el.addEventListener('click', () => {
+        sec.querySelectorAll('.noc-node').forEach(n => n.classList.remove('selected'));
+        el.classList.add('selected');
+        const d = nodes[el.dataset.node];
+        document.getElementById('nocNodeTitle').textContent = d.t;
+        document.getElementById('nocNodeIp').textContent = d.ip;
+        document.getElementById('nocNodeRole').textContent = d.role;
+        document.getElementById('nocNodePing').textContent = d.ping;
+      });
+    });
+
+    function addLog(msg){
+      const box = document.getElementById('nocLogList');
+      const row = document.createElement('div');
+      row.textContent = `• [${new Date().toLocaleTimeString()}] ${msg}`;
+      box.prepend(row);
+    }
+
+    document.getElementById('nocQuarantineBtn').addEventListener('click', function(){
+      document.getElementById('nocSecBadge').className = 'noc-badge-ok';
+      document.getElementById('nocSecBadge').textContent = 'Қорғалған';
+      document.getElementById('nocSecText').textContent = 'Fa0/14 порты оқшауланды (VLAN 999 Quarantine). Бөтен трафик тоқтатылды.';
+      this.disabled = true;
+      this.textContent = 'Порт оқшауланды ✓';
+      addLog('Port Security: Fa0/14 оқшауланды (B4:2E:99:1A:0C)');
+    });
+
+    document.getElementById('nocBackupBtn').addEventListener('click', () => {
+      addLog('Backup: running-config.cfg сәтті сақталды (SHA256 OK)');
+    });
+    document.getElementById('nocAuditBtn').addEventListener('click', () => {
+      addLog('Аудит: 16 құрылғы, 18 байланыс тексерілді — ақау жоқ');
+    });
+
+    // 3. Бөлімдер арасында ауысуды байлау
+    btn.addEventListener('click', () => {
+      nav.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', 'false'); b.classList.remove('active'); });
+      btn.setAttribute('aria-pressed', 'true');
+      btn.classList.add('active');
+      main.querySelectorAll('section.panel, [data-panel]').forEach(p => { if(p.id !== 'nocMapPanel') p.hidden = true; });
+      sec.hidden = false;
+      const h1 = main.querySelector('h1');
+      if(h1) h1.textContent = 'NOC Карта';
+    });
+
+    nav.querySelectorAll('button').forEach(b => {
+      if(b.id === 'nocNavBtn') return;
+      b.addEventListener('click', () => {
+        btn.setAttribute('aria-pressed', 'false');
+        btn.classList.remove('active');
+        sec.hidden = true;
+      });
+    });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNOC);
+  else initNOC();
+})();
+</script>
+
 </body>
 </html>
